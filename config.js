@@ -1,7 +1,7 @@
 /* Tablón · configuración.
    Para conectar la nube: pegá acá la configuración web de tu proyecto de Firebase (Consola → Configuración del proyecto → Tus apps → Web).
    Mientras quede en null, la app funciona en "modo prueba": todo se guarda en el teléfono y todo está desbloqueado. */
-window.TABLON_FIREBASE_CONFIG = const firebaseConfig = {
+window.TABLON_FIREBASE_CONFIG = {
   apiKey: "AIzaSyDwywoyTtOvJiM6HpG_UYzzwyFVsLi71lc",
   authDomain: "tablon-app.firebaseapp.com",
   projectId: "tablon-app",
