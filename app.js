@@ -1,0 +1,715 @@
+/* Tablón · interfaz */
+(function(){
+const D = window.TABLON_DATA, M = window.MOTOR, S = window.STORE, LS = S.LS;
+const PRO = Object.assign({ whatsapp: '5492613431216' }, window.TABLON_PRO || {});
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+const fmtN = n => n == null ? '—' : Number(n).toLocaleString('es-AR');
+const HOY = new Date().toISOString().slice(0, 10);
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const fmtF = iso => { if (!iso) return 'A confirmar'; const d = new Date(iso + 'T12:00:00'); return `${DIAS[d.getDay()]} ${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`; };
+const COMPS = ['LPF', 'PN', 'FA'];
+
+const P = { comp: LS.get('comp', 'LPF'), fecha: {}, tabla: LS.get('tablaVista', {}), proy: false, dt: LS.get('dt', null), live: null, timer: null, vel: 1, admFecha: {}, verAviso: !LS.get('avisoOk', false) };
+if (!COMPS.includes(P.comp)) P.comp = 'LPF';
+const toast = (t, ms = 2600) => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms); };
+S.toast = toast;
+
+/* ===== Clubes y fixtures efectivos ===== */
+const BASE = {}; COMPS.forEach(c => M.equipos(D.comps[c]).forEach(t => BASE[t.id] = t));
+const club = id => BASE[id] || extra()[id] || { id, n: id || 'A definir', c: '?', r: 55, e: 'A definir' };
+/* Nombre corto para filas angostas (fixture, Prode): el nombre de tribuna, no el oficial */
+const CORTO = { 'Argentinos Juniors':'Argentinos', 'Atlético Tucumán':'Atl. Tucumán', 'Barracas Central':'Barracas', 'Boca Juniors':'Boca', 'River Plate':'River',
+  'Central Córdoba (SdE)':'Central Córdoba', 'Defensa y Justicia':'Defensa', 'Deportivo Riestra':'Riestra', 'Estudiantes (LP)':'Estudiantes', 'Gimnasia y Esgrima (LP)':'Gimnasia LP',
+  'Gimnasia y Esgrima (Mendoza)':'Gimnasia (Mza)', 'Independiente Rivadavia':'Ind. Rivadavia', "Newell's Old Boys":"Newell's", 'Vélez Sarsfield':'Vélez', 'Sarmiento (Junín)':'Sarmiento',
+  'Racing Club':'Racing', 'San Lorenzo de Almagro':'San Lorenzo', 'Ferro Carril Oeste':'Ferro', 'Chacarita Juniors':'Chacarita', 'Gimnasia y Esgrima (Jujuy)':'Gimnasia (J)',
+  'Defensores de Belgrano':'Defensores', 'Almirante Brown':'Alte. Brown', 'Atlético de Rafaela':'Rafaela', 'Agropecuario Argentino':'Agropecuario', 'Ferrocarril Midland':'Midland',
+  'Juventud Unida Universitario':'Juventud Unida', 'A. C. San Martín (Mendoza)':'San Martín (Mza)' };
+const corto = t => t.ph ? t.n.replace(/\s*\(.*\)$/, '') : (CORTO[t.n] || t.n);
+function extra() { const o = {}; COMPS.forEach(c => (S.fxOf[c]?.equipos || []).forEach(t => o[t.id] = t)); return o; }
+const _cache = {};
+function compE(c) {
+  const base = D.comps[c], of = S.fxOf[c];
+  if (!of || !of.zonas) return base;
+  const k = 'comp' + c + (of.ts || 0); if (_cache[k]) return _cache[k];
+  const zonas = {}; Object.entries(of.zonas).forEach(([z, ids]) => zonas[z] = ids.map(club));
+  return _cache[k] = Object.assign({}, base, { zonas });
+}
+function fixture(c) {
+  const of = S.fxOf[c], k = 'fx' + c + (of ? of.ts || 1 : 'prov');
+  if (_cache[k]) return _cache[k];
+  return _cache[k] = M.prepFixture(c, of ? JSON.parse(JSON.stringify(of)) : M.provisorio(D.comps[c]));
+}
+const equiposDe = c => M.equipos(compE(c));
+const esClasico = p => (D.comps.LPF.clasicos || []).some(([a, b]) => (a === p.h && b === p.a) || (a === p.a && b === p.h));
+function fechaActual(c) { const fx = fixture(c), R = S.res[c] || {};
+  const f = fx.fechas.find(f => f.ps.some(p => !R[p.id] || R[p.id].e !== 'F')); return (f || fx.fechas[fx.fechas.length-1]).n; }
+function buscarClub(q, pool) {
+  const n = M.norm(q); if (!n) return null;
+  const list = pool || Object.values(Object.assign({}, BASE, extra()));
+  let hit = list.find(t => M.norm(t.n) === n || M.norm(t.c) === n || t.id === n.replace(/ /g, '-'));
+  if (hit) return hit;
+  const cand = list.filter(t => { const tn = M.norm(t.n); return tn.startsWith(n) || n.startsWith(tn) || n.split(' ').every(w => tn.split(' ').includes(w)); });
+  if (cand.length === 1) return cand[0];
+  let best = null, bs = 0; const qw = new Set(n.split(' '));
+  list.forEach(t => { const tw = M.norm(t.n).split(' '); const inter = tw.filter(w => qw.has(w)).length; const sc = inter / Math.max(tw.length, qw.size); if (sc > bs) { bs = sc; best = t; } });
+  return bs >= .5 ? best : null;
+}
+function buscarPartido(id) {
+  const c = id.split('-')[0]; if (!COMPS.includes(c)) return null;
+  for (const f of fixture(c).fechas) { const p = f.ps.find(x => x.id === id); if (p) return { c, p, f }; }
+  const m = id.match(/^LPF-(AP|CL)-/); if (m) { const L = llaveLPF(m[1]); for (const k of ['O','C','S','F']) { const p = L[k].find(x => x.id === id); if (p) return { c, p, f: null, po: true }; } }
+  return null;
+}
+function tablaLPF(fase, R) {
+  R = R || S.res.LPF || {}; const eq = equiposDe('LPF'), fx = fixture('LPF');
+  return fase === 'AP' ? M.tabla(eq, fx, R, { desde: 1, hasta: 15 }) : fase === 'CL' ? M.tabla(eq, fx, R, { desde: 16, hasta: 30 }) : M.tabla(eq, fx, R);
+}
+function llaveLPF(fase) { return M.llave('LPF', fase, tablaLPF(fase).slice(0, 16).map(x => x.id), S.res.LPF || {}); }
+
+/* Íconos de línea (reemplazan emojis) */
+const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>', alerta:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  cancha:'<rect x="2.5" y="5" width="19" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="3"/><path d="M2.5 9h3v6h-3M21.5 9h-3v6h3"/>',
+  diana:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', pizarra:'<rect x="3" y="4" width="18" height="13" rx="1"/><path d="M8 21l4-4 4 4"/><path d="M7 8l2 2M9 8l-2 2"/><circle cx="16" cy="12" r="1.6"/><path d="M9.5 11.5c2-2 4-2 5 0"/>',
+  llave:'<path d="M14.5 6.5a4 4 0 1 0 3 3L21 6l-3-3-3.5 3.5z"/><path d="M11 13l-7 7"/>', grupo:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .8 3.2 2.6 3.8 5.5"/>',
+  copa:'<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H3.5c0 3 1.5 5 4 5M17 6h3.5c0 3-1.5 5-4 5M12 14v4M8 21h8M9.5 18h5"/>', escudo:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  lista:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.5M4 12h.5M4 18h.5"/>', calendario:'<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  telefono:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>', clasico:'<path d="M5 19l14-14M5 5l14 14"/><circle cx="12" cy="12" r="9"/>',
+  bandera:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', reloj:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2.5h6"/>', prueba:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
+  check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
+const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
+/* ===== Piezas ===== */
+const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || '') : '';
+function badge(t, cls = '') { if (!t) return '';
+  const e = escudo(t.id); if (e) return `<div class="badge esc ${cls}" aria-hidden="true"><img src="${e}" alt=""></div>`;
+  const st = t.col ? `background:#111317;color:#fff;border:0;box-shadow:inset 0 0 0 2.5px ${t.col[0]},inset 0 0 0 4.5px ${t.col[1]}` : 'background:#1E2126;color:#A8A49A;border:1.5px dashed #5b5f66';
+  return `<div class="badge ${cls}" style="${st}" aria-hidden="true"><span>${esc(t.c)}</span></div>`; }
+function filaPartido(p, c, opt = {}) {
+  const H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id];
+  const mid = r && r.l != null ? `<div class="score">${r.l} - ${r.v}</div>${r.e === 'J' ? '<div class="vivo">● EN VIVO</div>' : r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : r.p ? `<div class="tiny muted">pen. ${r.p === 'l' ? H.c : A.c}</div>` : ''}`
+    : r && r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : `<div class="vs">VS</div><div class="tiny muted">${esc(p.t || '')}</div>`;
+  const z = opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
+  return `<div class="pt" data-go="partido/${esc(p.id)}"><div class="eq${H.ph ? ' tbd' : ''}">${badge(H)}<b>${esc(corto(H))}</b></div><div class="mid">${mid}</div><div class="eq v${A.ph ? ' tbd' : ''}">${badge(A)}<b>${esc(corto(A))}</b></div>
+    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${esc(p.s || H.e || '')}</div></div>`;
+}
+function avisoProv(c) {
+  if (S.fxOf[c]) return '';
+  return `<div class="aviso">${ic('alerta')}<div><b>Fixture provisorio.</b> El oficial 2027 se sortea en diciembre: los cruces y las fechas pueden cambiar. Las fechas son estimadas.</div></div>`;
+}
+const sel = (arr, v) => arr.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
+const optsEquipos = (v, excluir) => COMPS.map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => t.id !== excluir && !t.ph).map(t => `<option value="${t.id}"${t.id === v ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+const firma = () => `<div class="firma">Tablón es una app no oficial: no está asociada a la AFA, la LPF ni a los clubes.<br>Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>`;
+const upsell = que => `<div class="card au"><h3 class="cz" style="color:var(--au)">Tablón Pro</h3><p class="small">${que} es parte de <b>Tablón Pro</b>. Con tu clave también desbloqueás la Campaña DT completa y los grupos de Prode.</p>
+  <div class="row wrapf" style="margin-top:10px"><a class="btn fill sm" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">Pedir mi clave</a><button class="btn sm" data-go="cuenta">Ya tengo clave</button></div></div>`;
+
+const inicioPartido = (p, f) => { if (!f || !f.d) return null; const t = /^\d{1,2}:\d{2}$/.test(p.t || '') ? p.t.padStart(5, '0') : '00:00'; return new Date(f.d + 'T' + t + ':00-03:00'); };
+const cerradoProde = (c, p, f) => { if ((S.res[c] || {})[p.id]) return true; const d = inicioPartido(p, f); if (!d) return false; return Date.now() > d.getTime() - (p.t ? 10 * 60000 : 0); };
+function linkAgenda(p, f) { const H = club(p.h), A = club(p.a), d = inicioPartido(p, f); if (!d) return '';
+  const z = n => String(n).padStart(2, '0'), ymd = x => x.getFullYear() + z(x.getMonth() + 1) + z(x.getDate());
+  let dates; if (p.t) { const fin = new Date(d.getTime() + 2 * 3600000), hm = x => ymd(x) + 'T' + z(x.getHours()) + z(x.getMinutes()) + '00'; dates = hm(d) + '/' + hm(fin); }
+  else { const sig = new Date(d.getTime() + 86400000); dates = ymd(d) + '/' + ymd(sig); }
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=America/Argentina/Buenos_Aires&text=' + encodeURIComponent(H.n + ' vs ' + A.n) + '&dates=' + dates + '&location=' + encodeURIComponent('Estadio ' + (p.s || H.e || '')) + '&details=' + encodeURIComponent('Agendado desde Tablón'); }
+function proximoDe(id) { const out = []; COMPS.forEach(c => { if (!equiposDe(c).some(t => t.id === id)) return; const R = S.res[c] || {};
+  fixture(c).fechas.forEach(f => f.ps.forEach(p => { if ((p.h === id || p.a === id) && !(R[p.id] && R[p.id].e === 'F')) out.push({ c, p, f }); })); }); return out[0] || null; }
+const compDe = id => COMPS.find(c => equiposDe(c).some(t => t.id === id)) || 'LPF';
+
+/* ===== Vistas ===== */
+const V = {};
+
+V.inicio = () => {
+  const c = P.comp, fx = fixture(c), n = fechaActual(c), f = fx.fechas.find(x => x.n === n);
+  const tb = c === 'LPF' ? tablaLPF(n <= 15 ? 'AP' : 'CL') : M.tabla(compE(c).zonas[Object.keys(compE(c).zonas)[0]], fx, S.res[c] || {});
+  const clasicos = c === 'LPF' ? f.ps.filter(esClasico) : [];
+  const pend = f.ps.filter(p => !cerradoProde(c, p, f) && !S.prode[p.id]).length;
+  return `${P.verAviso ? `<div class="aviso">${ic('info')}<div>${esc(D.notaProvisoria)} <button class="lock" data-act="avisoOk" style="text-decoration:underline">Entendido</button></div></div>` : ''}
+  ${miClubHTML()}
+  <div class="atajos">
+    <button class="atajo lleno" data-go="prode"><b>${pend || 'Listo'}</b><span>${pend ? (pend === 1 ? 'partido sin pronosticar' : 'partidos sin pronosticar') : 'Tu Prode de la fecha ' + n}</span></button>
+    <button class="atajo linea" data-go="dt"><b>DT</b><span>Dirigí el partido vos</span></button>
+  </div>
+  <h2>Fecha ${n}</h2><p class="small muted" style="margin-top:-4px">Fin de semana del ${fmtF(f.d)}${S.fxOf[c] ? '' : ' (estimado)'}</p>
+  ${clasicos.length ? `<p class="mano" style="margin-top:10px">¡Fecha de clásicos!</p>` : ''}
+  <div class="card">${(clasicos.length ? clasicos.concat(f.ps.filter(p => !esClasico(p))) : f.ps).slice(0, 6).map(p => filaPartido(p, c, { zona: 1 })).join('')}
+    ${f.ps.length > 6 ? `<button class="btn ghost block sm" style="margin-top:8px" data-go="fixture">Ver los ${f.ps.length} partidos</button>` : ''}</div>
+  <h2>Así están ${c === 'LPF' ? (n <= 15 ? 'en el Apertura' : 'en el Clausura') : 'las posiciones'}</h2>
+  <div class="card">${tablaHTML(tb.slice(0, 5), c, {})}<button class="btn ghost block sm" style="margin-top:8px" data-go="tablas">Tabla completa</button></div>
+  <div class="enlaces">
+    <button data-go="campania">${ic('copa', 24)}<span class="sp"><b>Campaña DT ${S.premium ? '' : '<span class="tag au">PRO</span>'}</b><small>Llevá a tu club por todo el torneo.</small></span></button>
+    <button data-go="clubes">${ic('escudo', 24)}<span class="sp"><b>Clubes</b><small>Apodos, fundación, estadios y su camino.</small></span></button>
+    <button data-go="canchas">${ic('cancha', 24)}<span class="sp"><b>Canchas</b><small>Sedes, capacidad y cómo llegar.</small></span></button>
+  </div>
+  ${firma()}`;
+};
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS_L = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const rayas = t => t && t.col ? `repeating-linear-gradient(90deg,${t.col[0]} 0 34px,${t.col[1]} 34px 68px)` : 'var(--panel2)';
+const PIZARRA = `<svg viewBox="0 0 330 150" aria-hidden="true" fill="none" stroke="rgba(241,243,236,.55)" stroke-width="2" stroke-linecap="round"><path d="M8 8H322V142H8Z"/><path d="M165 8V142"/><circle cx="165" cy="75" r="26"/><path d="M8 40H52V110H8M322 40H278V110H322"/>
+  <g stroke="#F1F3EC" stroke-width="2.5"><path d="M70 52l10 10M80 52l-10 10M70 92l10 10M80 92l-10 10M118 70l10 10M128 70l-10 10"/></g><g stroke="#F4E27A" stroke-width="2.5"><circle cx="236" cy="58" r="7"/><circle cx="236" cy="98" r="7"/><circle cx="202" cy="78" r="7"/></g>
+  <path d="M130 70C150 40 180 36 196 66" stroke="#F4E27A" stroke-width="2.5" stroke-dasharray="6 6"/><path d="M190 58l8 9-11 3" stroke="#F4E27A" stroke-width="2.5"/></svg>`;
+function miClubHTML() {
+  const id = S.miClub;
+  if (!id || !club(id).n) return `<section class="pizarra-hero" aria-label="Elegí tu club">${PIZARRA}
+    <p class="mano" style="margin-top:10px">¿De qué cuadro sos?</p>
+    <p class="small muted" style="margin:4px 0 10px">Elegilo y la app se pone su camiseta: su próximo partido, la cuenta regresiva y cómo viene en la tabla.</p>
+    <label class="sr" for="selMiClub">Tu club</label><select id="selMiClub" data-ch="miClub"><option value="">Elegí tu club…</option>${COMPS.map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => !t.ph).map(t => `<option value="${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('')}</select></section>`;
+  const t = club(id), nx = proximoDe(id), c = compDe(id);
+  const tb = c === 'LPF' ? tablaLPF('AN') : M.tabla(compE(c).zonas[M.zonaDe(compE(c), id)] || [], fixture(c), S.res[c] || {}), pos = tb.findIndex(x => x.id === id) + 1, row = tb[pos - 1] || {};
+  let fecha = '', falta = '';
+  const riv = nx ? club(nx.p.h === id ? nx.p.a : nx.p.h) : null, local = nx && nx.p.h === id;
+  if (nx) { const d = inicioPartido(nx.p, nx.f);
+    if (d) { fecha = `<div class="row" style="align-items:flex-end;gap:12px;margin-top:8px"><div class="num">${d.getDate()}</div><div style="padding-bottom:6px"><div class="mes">${MESES[d.getMonth()].toUpperCase()}</div><div class="small b">${DIAS_L[d.getDay()]}${nx.p.t ? ', ' + esc(nx.p.t) : ''}</div></div></div>`;
+      const ms = d - Date.now(), dd = Math.max(0, Math.floor(ms / 86400000)), hh = Math.max(0, Math.floor(ms % 86400000 / 3600000));
+      falta = ms > 0 ? `<div class="falta"><span>Faltan</span><div><b data-roll="${dd}">${dd}</b> <span>${dd === 1 ? 'día' : 'días'}</span></div><div><b data-roll="${hh}">${hh}</b> <span>h</span></div></div>` : '<div class="falta"><b class="vivo">HOY</b></div>'; } }
+  const H = nx ? club(nx.p.h) : null, A = nx ? club(nx.p.a) : null;
+  return `<section class="camiseta" style="background:${rayas(t)}" aria-label="Tu club"><div class="dorso">
+    <div class="row"><span class="mano sp">Tu club${nx ? ' · Fecha ' + nx.f.n : ''}</span><button class="lock" data-act="cambiarClub" style="color:#fff;min-height:40px">Cambiar</button></div>
+    ${nx ? `${fecha}<h1 data-go="partido/${nx.p.id}" style="cursor:pointer">${esc(corto(H).toUpperCase())} <span class="vs" style="font-size:20px">vs</span> ${esc(corto(A).toUpperCase())}</h1>
+      <div class="small" style="color:#D5DCD7;margin-top:4px">${local ? 'De local' : 'De visitante'} en ${esc(nx.p.s || H.e || 'cancha a definir')}${S.fxOf[nx.c] ? '' : ' · fixture provisorio'}</div>${falta}
+      <div class="acc"><a class="btn sm fill" href="${linkAgenda(nx.p, nx.f)}" target="_blank" rel="noopener">${ic('calendario', 18)} Agendar</a><button class="btn sm" data-act="dtDesde" data-l="${nx.p.h}" data-v="${nx.p.a}" data-yo="${id}">${ic('pizarra', 18)} Dirigirlo</button><button class="btn sm" data-go="club/${id}">Ver club</button></div>`
+      : `<h1>${esc(t.n.toUpperCase())}</h1><p class="small" style="color:#D5DCD7;margin-top:6px">Sin partidos pendientes.</p>`}
+    <div class="small" style="margin-top:12px;color:#D5DCD7">${pos ? `${esc(corto(t))}: ${pos}.º, ${row.pts || 0} pts ` : ''}<span class="forma">${(row.ult || []).map(u => `<i class="${u}"></i>`).join('')}</span></div>
+  </div></section>`;
+}
+V.fixture = () => {
+  const c = P.comp, fx = fixture(c), n = P.fecha[c] || fechaActual(c), f = fx.fechas.find(x => x.n === n) || fx.fechas[0];
+  const vista = P.tabla['fx' + c] || 'fechas';
+  const tabs = c === 'LPF' ? `<div class="chips">${[['fechas','Fechas'],['AP','Playoffs Apertura'],['CL','Playoffs Clausura']].map(([k, t]) => `<button class="chip ${vista === k ? 'on' : ''}" data-act="vista" data-k="fx${c}" data-v="${k}">${t}</button>`).join('')}</div>` : '';
+  if (c === 'LPF' && vista !== 'fechas') return tabs + llaveHTML(vista);
+  return `${tabs}${avisoProv(c)}
+  <div class="fechabar"><button class="icbtn" data-act="fecha" data-d="-1" aria-label="Fecha anterior">‹</button>
+    <div class="t"><div class="cz b" style="font-size:17px">Fecha ${f.n}</div><div class="small muted">${fmtF(f.d)}${S.fxOf[c] ? '' : ' · estimada'}${c === 'LPF' ? ' · ' + (f.n <= 15 ? 'Apertura' : 'Clausura') : ''}</div></div>
+    <button class="icbtn" data-act="fecha" data-d="1" aria-label="Fecha siguiente">›</button></div>
+  <div class="chips">${fx.fechas.map(x => `<button class="chip ${x.n === f.n ? 'on' : ''}" data-act="irFecha" data-n="${x.n}">${x.n}</button>`).join('')}</div>
+  ${c === 'LPF' && f.n === D.comps.LPF.fechaClasicos && !S.fxOf.LPF ? '<div class="aviso">' + ic('clasico') + '<div>Fecha de clásicos (provisoria): cada club juega contra su rival de toda la vida.</div></div>' : ''}
+  <div class="card">${f.ps.map(p => filaPartido(p, c, { zona: 1 })).join('')}</div>`;
+};
+
+function llaveHTML(fase) {
+  const L = llaveLPF(fase), R = S.res.LPF || {};
+  const box = p => { const r = R[p.id], H = p.h ? club(p.h) : null, A = p.a ? club(p.a) : null;
+    const go = p.h && p.a ? `data-go="partido/${p.id}"` : '';
+    return `<div class="lm" ${go}><div class="${p.w && p.w === p.h ? 'w' : ''}"><span>${H ? esc(H.n) : 'A definir'}</span><b>${r && r.l != null ? r.l : ''}</b></div>
+      <div class="${p.w && p.w === p.a ? 'w' : ''}"><span>${A ? esc(A.n) : 'A definir'}</span><b>${r && r.v != null ? r.v : ''}</b></div>${r && r.p ? '<div class="tiny muted">definió por penales</div>' : ''}</div>`; };
+  const fin = fase === 'AP' ? 15 : 30, jugadas = fixture('LPF').fechas.filter(f => f.n <= fin && f.n > fin - 15).every(f => f.ps.every(p => (R[p.id] || {}).e === 'F'));
+  return `<div class="aviso">${ic('bandera')}<div>${jugadas ? 'Llave definida por la tabla final.' : '<b>Si terminara hoy:</b> la llave se arma con los 16 primeros de la tabla actual.'} Partido único, local el mejor ubicado; si empatan, penales.</div></div>
+  <div class="llave">${[['O','Octavos'],['C','Cuartos'],['S','Semis'],['F','Final']].map(([k, t]) => `<div class="rd"><div class="tiny muted b c">${t.toUpperCase()}</div>${L[k].map(box).join('')}</div>`).join('')}</div>
+  ${L.campeon ? `<div class="hero c"><div class="kick">Campeón del ${fase === 'AP' ? 'Apertura' : 'Clausura'}</div><div class="row" style="justify-content:center;margin-top:8px">${badge(club(L.campeon), 'lg')}<h2>${esc(club(L.campeon).n)}</h2></div></div>` : ''}`;
+}
+
+const sinJugar = c => !Object.values(S.res[c] || {}).some(r => r && r.l != null);
+function tablaHTML(rows, c, opt) {
+  const cut = opt.cut || 0, desc = opt.desc || 0, n = rows.length, inicio = opt.inicio || 0;
+  return `<table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PJ</th><th class="hide-s">G</th><th class="hide-s">E</th><th class="hide-s">P</th><th>DG</th><th>PTS</th><th class="hide-s">Forma</th></tr></thead><tbody>
+  ${rows.map((x, i) => { const t = club(x.id), pos = i + 1 + inicio;
+    const cls = [cut && pos === cut ? 'cut' : '', desc && pos > n - desc ? 'desc' : ''].join(' ');
+    return `<tr class="${cls}${t.ph ? ' tbd' : ''}" data-go="club/${t.id}"><td><span class="pos">${pos}</span></td><td class="n"><div>${badge(t)}<span>${esc(t.ph ? corto(t) : t.n)}</span></div></td><td>${x.pj}</td><td class="hide-s">${x.g}</td><td class="hide-s">${x.e}</td><td class="hide-s">${x.p}</td><td>${x.dg > 0 ? '+' : ''}${x.dg}</td><td class="pts">${x.pts}</td>
+    <td class="hide-s"><span class="forma">${x.ult.map(u => `<i class="${u}"></i>`).join('')}</span></td></tr>`; }).join('')}</tbody></table>`;
+}
+function proyeccion(c) {
+  const R = Object.assign({}, S.res[c] || {}), k = 'proy' + c + JSON.stringify(R).length + (S.fxOf[c]?.ts || '');
+  if (_cache[k]) return _cache[k];
+  fixture(c).fechas.forEach(f => f.ps.forEach(p => { if (!R[p.id] || R[p.id].e !== 'F') { const r = M.simRapido(club(p.h), club(p.a), M.hash(p.id)); R[p.id] = { l: r.l, v: r.v, e: 'F' }; } }));
+  return _cache[k] = R;
+}
+V.tablas = () => {
+  const c = P.comp, comp = compE(c), fx = fixture(c), R = P.proy ? proyeccion(c) : (S.res[c] || {});
+  const zonas = Object.keys(comp.zonas);
+  const opciones = c === 'LPF' ? [['AP','Apertura'],['CL','Clausura'],['AN','Tabla Anual'],['PR','Promedios']] : c === 'PN' ? zonas.map(z => [z, 'Zona ' + z]).concat([['ASC','Ascensos']]) : zonas.map(z => [z, 'Zona ' + z]);
+  let v = P.tabla['tb' + c]; if (!opciones.some(o => o[0] === v)) v = opciones[0][0];
+  let cuerpo = '';
+  if (c === 'LPF' && v === 'PR') {
+    const base = S.promedios.LPF, rows = M.promedios(equiposDe('LPF'), base, tablaLPF('AN', R));
+    cuerpo = !base ? `<div class="card"><h3>Tabla de promedios</h3><p class="small muted">Todavía no está cargada la base de las temporadas anteriores. ${S.admin ? 'Cargala desde el Panel de administración (sección «Promedios»).' : 'Aparece cuando el administrador la cargue.'}</p></div>` :
+    `<div class="card"><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PTS</th><th>PJ</th><th>PROM</th></tr></thead><tbody>${rows.map((x, i) => { const t = club(x.id);
+      return `<tr class="${i === rows.length - 1 ? 'desc' : ''}" data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(t.n)}</span></div></td><td>${x.pts}</td><td>${x.pj}</td><td class="pts">${x.prom.toFixed(3)}${x.nuevo ? '*' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+     <p class="small muted">Puntos de las últimas temporadas más los de 2027, divididos por los partidos jugados. El último desciende. Los recién ascendidos dividen solo por lo que jugaron en Primera. * Sin base cargada: cuenta solo 2027.</p>`;
+  } else if (c === 'LPF') {
+    const rows = tablaLPF(v, R);
+    cuerpo = `<div class="card">${tablaHTML(rows, c, v === 'AN' ? { desc: 1 } : { cut: 16 })}</div>
+     <p class="small muted">${v === 'AN' ? 'El 1.º es Campeón de Liga y clasifica a la Libertadores. El último de la Tabla Anual desciende (el otro descenso es por promedios).' : 'La línea dorada marca a los 16 que juegan los playoffs.'}</p>`;
+  } else if (v === 'ASC') {
+    const [za, zb] = zonas.map(z => M.tabla(comp.zonas[z], fx, R));
+    cuerpo = za[0].pj === 0 && zb[0].pj === 0 && !P.proy ? `<div class="card"><h3>Ascensos</h3><p class="small muted">Se van a ver acá cuando empiece el torneo. Mientras tanto, tocá «¿Y si se juega todo?» para ver una proyección.</p></div>` : `<div class="card"><h3>Final por el 1.er ascenso</h3><div class="row" style="justify-content:space-around;margin-top:8px">${[za[0], zb[0]].map(x => `<div class="c">${badge(club(x.id), 'lg')}<div class="small b" style="margin-top:6px">${esc(club(x.id).n)}</div><div class="tiny muted">1.º de su zona</div></div>`).join('<div class="cz">VS</div>')}</div></div>
+      <div class="card"><h3>Reducido por el 2.º ascenso</h3><p class="small muted">Del 2.º al 8.º de cada zona, más el perdedor de la final.</p>
+      <div class="grid2" style="margin-top:8px">${[za, zb].map((t, i) => `<div><div class="tiny muted b">ZONA ${zonas[i]}</div>${t.slice(1, 8).map((x, j) => `<div class="row small" style="padding:4px 0">${j + 2}. ${badge(club(x.id))} ${esc(club(x.id).n)}</div>`).join('')}</div>`).join('')}</div></div>`;
+  } else {
+    const rows = M.tabla(comp.zonas[v], fx, R);
+    cuerpo = `<div class="card">${tablaHTML(rows, c, c === 'PN' ? { cut: 8, desc: 2 } : {})}</div><p class="small muted">${c === 'PN' ? 'El 1.º juega la final por el ascenso. Del 2.º al 8.º, al Reducido. Los 2 últimos descienden.' : esc(D.comps.FA.formato)}</p>`;
+  }
+  return `<div class="chips">${opciones.map(([k, t]) => `<button class="chip ${k === v ? 'on' : ''}" data-act="vista" data-k="tb${c}" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="row" style="justify-content:space-between;margin:4px 0 6px"><span class="small muted">${P.proy ? '<span class="tag cy">PROYECCIÓN</span> resultados simulados de lo que falta' : 'Resultados reales cargados'}</span>
+  <button class="btn sm ${P.proy ? 'fill' : ''}" data-act="proy">${P.proy ? 'Ver la real' : '¿Y si se juega todo?'}</button></div>${sinJugar(c) && !P.proy && v !== 'PR' && v !== 'ASC' ? `<div class="aviso">${ic('reloj')}<div>Todavía no se jugó ninguna fecha: la tabla arranca con la Fecha 1${D.comps[c].inicio ? ' (' + fmtF(D.comps[c].inicio) + ')' : ''}. Mientras tanto, tocá «¿Y si se juega todo?» para ver cómo podría terminar.</div></div>` : ''}${cuerpo}`;
+};
+
+V.partido = id => {
+  const hit = buscarPartido(id); if (!hit) return '<div class="empty">No encontré ese partido.</div>';
+  const { c, p, f } = hit, H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id], comp = D.comps[c];
+  const est = p.s || H.e, ciudad = H.ci || '';
+  const ult = id2 => { const out = []; fixture(c).fechas.forEach(ff => ff.ps.forEach(q => { const rr = (S.res[c] || {})[q.id]; if ((q.h === id2 || q.a === id2) && rr && rr.e === 'F') out.push(rr.l === rr.v ? 'E' : (rr.l > rr.v) === (q.h === id2) ? 'G' : 'P'); })); return out.slice(-5); };
+  const pick = S.prode[p.id];
+  const cerrado = f ? cerradoProde(c, p, f) : !!r;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Estadio ' + est + ' ' + ciudad)}`;
+  return `<button class="btn ghost sm" data-act="atras" style="margin-top:12px">‹ Volver</button>
+  <div class="hero"><div class="kick c">${esc(comp.nombre)} · ${hit.po ? 'Playoffs' : 'Fecha ' + f.n}${esClasico(p) && c === 'LPF' ? ' · CLÁSICO' : ''}</div>
+    <div class="marcador" style="margin-top:14px"><div data-go="club/${H.id}">${badge(H, 'lg')}<div class="nm">${esc(H.n)}</div></div>
+      <div>${r && r.l != null ? `<div class="g">${r.l} - ${r.v}</div>` : '<div class="cz" style="font-size:22px;color:var(--mu)">VS</div>'}
+      <div class="tiny muted b" style="margin-top:6px">${!r ? (f ? fmtF(f.d) + (p.t ? ' · ' + esc(p.t) : '') : 'A confirmar') : r.e === 'J' ? '<span class="vivo">● EN VIVO</span>' : r.e === 'S' ? 'SUSPENDIDO' : 'FINAL'}${r && r.p ? ' · ganó por penales ' + esc(r.p === 'l' ? H.n : A.n) : ''}</div></div>
+      <div data-go="club/${A.id}">${badge(A, 'lg')}<div class="nm">${esc(A.n)}</div></div></div></div>
+  ${!S.fxOf[c] ? '<div class="aviso">' + ic('alerta') + '<div>Cruce y fecha provisorios hasta el sorteo oficial.</div></div>' : ''}
+  <div class="card"><h3>La cancha</h3><div class="b">${esc(est || 'A definir')}</div><div class="small muted">${esc(ciudad)}${H.pr ? ', ' + esc(H.pr) : ''}${H.cap && !p.s ? ' · capacidad ' + fmtN(H.cap) : ''}</div>
+    <div class="row wrapf" style="margin-top:10px">${est && est !== 'A definir' ? `<a class="btn sm ghost" href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}${f && !r ? `<a class="btn sm ghost" href="${linkAgenda(p, f)}" target="_blank" rel="noopener">${ic('calendario', 18)} Agendar</a>` : ''}</div></div>
+  <div class="grid2">${[H, A].map(t => `<div class="card"><div class="row">${badge(t)}<b class="small">${esc(t.n)}</b></div><div class="small muted" style="margin-top:6px">${t.a ? esc(t.a) + '<br>' : ''}${t.f ? 'Fundado en ' + t.f + '<br>' : ''}Últimos: <span class="forma">${ult(t.id).map(u => `<i class="${u}"></i>`).join('') || '—'}</span></div></div>`).join('')}</div>
+  ${!hit.po ? `<div class="card"><h3>Tu Prode</h3>${cerrado ? `<div class="small muted">Cerrado. ${pick ? `Pusiste ${pick[0]} - ${pick[1]}` : 'No pronosticaste este partido.'}${pick && r && r.e === 'F' ? ` · <b>${M.puntosProde(pick, r)} pts</b>` : ''}</div>` : stepperProde(p)}</div>` : ''}
+  <div class="card"><h3>Jugalo vos</h3><p class="small muted">Dirigí a uno de los dos en Modo DT, o simulá el partido en un segundo.</p>
+    <div class="row wrapf" style="margin-top:10px"><button class="btn fill sm" data-act="dtDesde" data-l="${H.id}" data-v="${A.id}" data-yo="${H.id}">Dirigir a ${esc(H.c)}</button>
+    <button class="btn fill sm" data-act="dtDesde" data-l="${H.id}" data-v="${A.id}" data-yo="${A.id}">Dirigir a ${esc(A.c)}</button><button class="btn sm" data-act="simRap" data-l="${H.id}" data-v="${A.id}">Simulación rápida</button></div><div id="simOut"></div></div>
+  ${S.admin ? adminPartido(c, p) : ''}`;
+};
+function stepperProde(p) {
+  const pk = S.prode[p.id];
+  const st = s => `<div class="step"><button data-act="pk" data-id="${p.id}" data-s="${s}" data-d="-1" aria-label="Menos">−</button><b>${pk ? pk[s] : '–'}</b><button data-act="pk" data-id="${p.id}" data-s="${s}" data-d="1" aria-label="Más">+</button></div>`;
+  return `<div class="row" style="justify-content:space-between">${st(0)}<span class="muted small">${pk ? (pk[0] > pk[1] ? 'Gana ' + esc(club(p.h).c) : pk[0] < pk[1] ? 'Gana ' + esc(club(p.a).c) : 'Empate') : 'Sin pronóstico'}</span>${st(1)}</div>`;
+}
+function adminPartido(c, p) {
+  const r = (S.res[c] || {})[p.id] || {};
+  return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(club(p.h).c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(club(p.a).c)}" inputmode="numeric"></div>
+  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select>${/-(AP|CL)-/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + club(p.h).c],['v','Penales: ' + club(p.a).c]], r.p || '')}</select>` : ''}</div>
+  <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div></div>`;
+}
+
+V.prode = () => {
+  const c = P.comp, fx = fixture(c), n = P.fecha['pr' + c] || fechaActual(c), f = fx.fechas.find(x => x.n === n) || fx.fechas[0], R = S.res[c] || {};
+  const T = M.totalProde(S.prode, c, fx, R), x2k = 'x2|' + c + '-' + f.n, x2 = S.prode[x2k];
+  const pend = f.ps.filter(p => !cerradoProde(c, p, f) && !S.prode[p.id]).length;
+  return `<div class="hero"><div class="kick">Prode ${esc(D.comps[c].nombre)}</div><div class="row" style="margin-top:10px;justify-content:space-around">
+    <div class="c"><div class="kpi" data-roll="${T.pts}">${T.pts}</div><div class="tiny muted">Puntos</div></div><div class="c"><div class="kpi" data-roll="${T.ex}">${T.ex}</div><div class="tiny muted">Exactos</div></div>
+    <div class="c">${anillo(T.jug ? T.ex / T.jug : 0, T.jug ? Math.round(T.ex / T.jug * 100) + '%' : '—')}<div class="tiny muted">Puntería</div></div></div>
+    <p class="tiny muted c" style="margin-top:10px">3 puntos si clavás el resultado, 1 si acertás quién gana o el empate. Elegí un <b class="x2t">×2</b> por fecha para duplicar.</p></div>
+  <div class="fechabar"><button class="icbtn" data-act="fechaPr" data-d="-1" aria-label="Fecha anterior">‹</button><div class="t"><div class="cz b">Fecha ${f.n}</div><div class="small muted">${fmtF(f.d)}${pend ? ' · <span style="color:var(--au2)">te faltan ' + pend + '</span>' : ''}</div></div><button class="icbtn" data-act="fechaPr" data-d="1" aria-label="Fecha siguiente">›</button></div>
+  <div class="card">${f.ps.map(p => { const H = club(p.h), A = club(p.a), r = R[p.id], pk = S.prode[p.id], pts = M.puntosProde(pk, r), cerr = cerradoProde(c, p, f), esX2 = x2 === p.id;
+    const st = k => `<button class="gol ${pk ? 'ok' : ''}" data-act="pkPick" data-id="${p.id}" data-s="${k}" aria-label="Goles de ${esc((k ? A : H).n)}: ${pk ? pk[k] : 'sin elegir'}">${pk ? pk[k] : '?'}</button>`;
+    const ver = pts == null ? '' : pts > 0 ? `<span class="ver ok">+${pts * (esX2 ? 2 : 1)}</span>` : '<span class="ver no">0</span>';
+    return `<div class="prow ${esX2 ? 'x2on' : ''}"><span class="row b small">${badge(H)}${esc(H.c)}</span>
+      ${cerr ? `<span class="c" style="grid-column:span 3">${r && r.l != null ? `<span class="score" style="font-size:16px">${r.l} - ${r.v}</span>` : '<span class="tag">CERRADO</span>'}<div class="tiny muted">${pk ? 'Tu pick: ' + pk.join('-') : 'Sin pick'} ${ver}${esX2 ? ' <b class="x2t">×2</b>' : ''}</div></span>` : st(0) + '<span class="guion">–</span>' + st(1)}
+      <span class="row b small" style="justify-content:flex-end">${esc(A.c)}${badge(A)}</span>${cerr ? '<span></span>' : `<button class="x2b ${esX2 ? 'on' : ''}" data-act="x2" data-k="${x2k}" data-id="${p.id}" aria-label="Duplicar este partido" aria-pressed="${esX2}">×2</button>`}</div>`; }).join('')}</div>
+  <p class="tiny muted c">Cada partido se cierra 10 minutos antes del inicio (o al empezar el día, si todavía no tiene horario).</p>
+  <h2>Grupos de amigos</h2>${grupos()}`;
+};
+function anillo(frac, txt) { const C = 2 * Math.PI * 22, v = Math.max(0, Math.min(1, frac));
+  return `<div class="anillo"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" class="a0"/><circle cx="26" cy="26" r="22" class="a1" style="stroke-dasharray:${C};--off:${C * (1 - v)}"/></svg><b>${txt}</b></div>`; }
+function grupos() {
+  if (S.modo === 'local') return `<div class="card small muted">Los grupos de Prode funcionan cuando Tablón está conectado a la nube (Firebase) y entrás con tu cuenta de Google. En modo prueba tu Prode se guarda solo en este teléfono.</div>`;
+  if (!S.user) return `<div class="card"><p class="small">Entrá con Google para sumarte a grupos y competir con tus amigos.</p><button class="btn fill sm" style="margin-top:10px" data-act="login">Entrar con Google</button></div>`;
+  return `${S.grupos.map(g => `<div class="card row" data-act="verGrupo" data-id="${g.id}" style="cursor:pointer"><div class="tic">${ic('grupo', 24)}</div><div class="sp"><b>${esc(g.nombre)}</b><div class="tiny muted">${g.miembros.length} integrantes · reglas ${esc((M.REGLAS[g.reglas] || M.REGLAS.clasico).n.toLowerCase())} · código ${esc(g.code)}</div></div><span class="muted">›</span></div>`).join('') || '<div class="small muted">Todavía no estás en ningún grupo.</div>'}
+  <div class="card"><div class="row"><input id="gCode" placeholder="Código del grupo" maxlength="6" autocapitalize="characters"><button class="btn sm" data-act="unirGrupo">Sumarme</button></div>
+  ${S.premium ? `<div class="row" style="margin-top:10px"><input id="gNom" placeholder="Nombre del grupo nuevo" maxlength="40"><button class="btn fill sm" data-act="crearGrupo">Crear</button></div>` : '<p class="small lock" style="margin-top:10px">Crear grupos es parte de Tablón Pro.</p>'}</div>`;
+}
+async function verGrupo(id, vista) {
+  const g = S.grupos.find(x => x.id === id); if (!g) return;
+  if (!P._gdata || P._gdata.id !== id) { abrirSheet('<div class="empty">Calculando el ranking…</div>'); P._gdata = { id, data: await S.picksDe(g.miembros) }; }
+  const data = P._gdata.data, c = P.comp, fx = fixture(c), n = fechaActual(c), fFin = fx.fechas.filter(f => f.ps.some(p => (S.res[c] || {})[p.id]?.e === 'F')).pop();
+  const ult = fFin ? fFin.n : n;
+  const filas = g.miembros.map(u => { let pts = 0, ex = 0, fecha = 0; COMPS.forEach(cc => { const T = M.totalProde((data[u] || {}).picks || {}, cc, fixture(cc), S.res[cc] || {}, g.reglas); pts += T.pts; ex += T.ex; if (cc === c) fecha = T.porFecha[ult] || 0; });
+    return { u, n: (data[u] || {}).nombre || g.nombres?.[u] || 'Sin nombre', pts, ex, fecha }; });
+  const porFecha = vista === 'fecha'; filas.sort((a, b) => porFecha ? b.fecha - a.fecha || b.pts - a.pts : b.pts - a.pts || b.ex - a.ex);
+  const texto = `🏆 Prode «${g.nombre}» en Tablón\n` + filas.map((x, i) => `${i + 1}. ${x.n}: ${porFecha ? x.fecha : x.pts} pts`).join('\n') + `\nSumate con el código ${g.code}`;
+  const dueño = S.user && g.owner === S.user.uid, reglas = g.reglas || 'clasico';
+  abrirSheet(`<h2 style="margin-top:0">${esc(g.nombre)}</h2><p class="small muted">Código para invitar: <b class="cz" style="color:var(--au)">${esc(g.code)}</b></p>
+  <div class="chips" style="margin-top:10px"><button class="chip ${porFecha ? '' : 'on'}" data-act="grupoVista" data-id="${id}" data-v="gral">General</button><button class="chip ${porFecha ? 'on' : ''}" data-act="grupoVista" data-id="${id}" data-v="fecha">Fecha ${ult} · ${esc(D.comps[c].corto)}</button></div>
+  <div class="podio">${filas.slice(0, 3).map((x, i) => `<div class="pd p${i + 1}"><div class="pdn">${i + 1}</div><b>${esc(x.n)}</b><span>${porFecha ? x.fecha : x.pts} pts</span></div>`).join('')}</div>
+  <table class="tb" style="margin-top:8px"><thead><tr><th>#</th><th style="text-align:left">Jugador</th><th>Exactos</th><th>PTS</th></tr></thead><tbody>${filas.map((x, i) => `<tr><td>${i + 1}</td><td class="n">${esc(x.n)}${x.u === S.user.uid ? ' <span class="tag au">VOS</span>' : ''}</td><td>${x.ex}</td><td class="pts">${porFecha ? x.fecha : x.pts}</td></tr>`).join('')}</tbody></table>
+  <div class="row wrapf" style="margin-top:12px"><a class="btn sm fill" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Compartir por WhatsApp</a><button class="btn sm ghost" data-act="copiar" data-t="${esc('Sumate a mi Prode «' + g.nombre + '» en Tablón con el código ' + g.code + ' 👉 ' + location.origin)}">Copiar invitación</button></div>
+  <div class="card" style="margin-top:12px"><div class="tiny muted b">Reglas del grupo</div><p class="small" style="margin:4px 0">${esc(M.REGLAS[reglas].d)}. Más el ×2 de cada fecha.</p>
+  ${dueño ? `<div class="chips">${Object.entries(M.REGLAS).map(([k, r]) => `<button class="chip ${reglas === k ? 'on' : ''}" data-act="grupoReglas" data-id="${id}" data-v="${k}">${r.n}</button>`).join('')}</div>` : ''}</div>`);
+}
+
+/* ===== Modo DT ===== */
+const FORMS = Object.keys(M.FORM), ESTS = [['ofensivo','Ofensivo'],['equilibrado','Equilibrado'],['defensivo','Defensivo'],['contragolpe','Contragolpe']], PRES = [['alta','Alta'],['media','Media'],['baja','Baja']];
+function tacticaHTML(t, pref) {
+  const g = (k, arr) => `<div class="opts">${arr.map(([v, l]) => `<button class="opt ${t[k] === v ? 'on' : ''}" data-act="${pref}" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  return `<div class="col"><div class="tiny muted b">Formación</div>${g('form', FORMS.map(f => [f, f]))}<div class="tiny muted b">Estilo</div>${g('estilo', ESTS)}<div class="tiny muted b">Presión</div>${g('presion', PRES)}</div>`;
+}
+V.dt = () => {
+  if (P.live) return dtLive();
+  const d = P.dt = P.dt || { yo: 'boca', rival: 'river', local: true, t: { form: '4-4-2', estilo: 'equilibrado', presion: 'media' } };
+  return `<div class="hero"><div class="kick">Modo DT</div><h2 style="margin:6px 0">Vos sos el técnico</h2><p class="small muted">Elegí equipo y rival, armá la táctica y dirigí minuto a minuto: podés cambiar el dibujo, la presión y hacer hasta 5 cambios.</p></div>
+  <div class="card col"><label class="tiny muted b">Tu equipo</label><select data-ch="dtYo">${optsEquipos(d.yo)}</select>
+    <label class="tiny muted b">Rival</label><select data-ch="dtRival">${optsEquipos(d.rival, d.yo)}</select>
+    <div class="opts"><button class="opt ${d.local ? 'on' : ''}" data-act="dtLocal" data-v="1">Jugás de local</button><button class="opt ${!d.local ? 'on' : ''}" data-act="dtLocal" data-v="0">Jugás de visitante</button></div>
+    <div class="row small muted">${badge(club(d.yo))} rating ${club(d.yo).r} <span class="sp"></span> rating ${club(d.rival).r} ${badge(club(d.rival))}</div></div>
+  <div class="card">${tacticaHTML(d.t, 'dtTac')}</div>
+  <button class="btn fill block" data-act="dtJugar">¡A la cancha!</button>
+  <p class="tiny muted c" style="margin-top:8px">El rating es un número de juego para el simulador, no un dato oficial.</p>`;
+};
+function momentoSVG(L) {
+  const h = L.mhist; if (!h.length) return '';
+  const W = 300, H = 56, n = Math.max(95, h.length), bw = W / n;
+  const bars = h.map((x, i) => { const v = Math.max(-5, Math.min(5, x.v)), alto = Math.abs(v) / 5 * (H / 2 - 4);
+    return `<rect x="${(i * bw).toFixed(1)}" y="${v >= 0 ? H / 2 - alto : H / 2}" width="${Math.max(1, bw - .6).toFixed(1)}" height="${alto.toFixed(1)}" class="${v >= 0 ? 'm0' : 'm1'}"/>${x.g != null ? `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${x.g === 0 ? 5 : H - 5}" r="3.2" class="mg"/>` : ''}`; }).join('');
+  const et = h.findIndex(x => x.p === 2);
+  return `<div class="momento"><div class="tiny muted b row" style="justify-content:space-between"><span>${esc(L.eq[0].c)} ataca</span><span>MOMENTO DEL PARTIDO</span><span>${esc(L.eq[1].c)} ataca</span></div>
+  <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="mz"/>${et > 0 ? `<line x1="${et * bw}" y1="0" x2="${et * bw}" y2="${H}" class="me"/>` : ''}${bars}</svg></div>`;
+}
+function dtLive() {
+  const L = P.live, yo = L.yo, ev = L.ev.slice(-40), en = L.en[yo];
+  const ultimo = L.ev[L.ev.length - 1] || {}, side = ultimo.s, ballX = ultimo.tipo === 'gol' || ultimo.tipo === 'atajada' || ultimo.tipo === 'afuera' || ultimo.tipo === 'peligro' ? (side === 0 ? 86 : 14) : 50 + L.momento * 6;
+  const pos = L.posesion();
+  return `<div class="card" style="margin-top:12px"><div class="marcador"><div>${badge(L.eq[0], 'lg')}<div class="nm">${esc(L.eq[0].n)}${yo === 0 ? ' <span class="tag au">VOS</span>' : ''}</div></div>
+    <div><div class="g">${L.g[0]} - ${L.g[1]}</div><div class="reloj">${L.fin ? 'FINAL' : L.min === 0 ? 'Previa' : L.entretiempo ? 'ENTRETIEMPO' : L.reloj()}</div>${L.pen ? `<div class="tiny muted">Penales ${L.pen[0]}-${L.pen[1]}</div>` : ''}</div>
+    <div>${badge(L.eq[1], 'lg')}<div class="nm">${esc(L.eq[1].n)}${yo === 1 ? ' <span class="tag au">VOS</span>' : ''}</div></div></div>
+  <div class="cancha" style="margin-top:12px"><div class="pelota" style="left:${Math.max(6, Math.min(94, ballX))}%;top:${30 + (L.min * 37 % 40)}%"></div><div class="gol-fx ${P.golFx ? 'on' : ''}">¡GOOOL!</div></div>
+  ${momentoSVG(L)}
+  <div class="row tiny muted" style="margin-top:8px;justify-content:space-between"><span>Posesión ${pos}%</span><span>Tiros ${L.tiros[0]} (${L.arco[0]}) · ${L.tiros[1]} (${L.arco[1]})</span><span>${100 - pos}%</span></div>
+  <div class="barra"><i style="width:${pos}%;background:var(--au)"></i><i style="flex:1;background:var(--br)"></i></div>
+  <div class="row tiny muted" style="margin-top:8px">Energía de tu equipo <span class="sp"></span>${Math.round(en)}%</div>
+  <div class="barra"><i style="width:${en}%;background:${en > 60 ? 'var(--ok)' : en > 40 ? 'var(--au)' : 'var(--no)'}"></i></div></div>
+  ${L.fin ? dtFin() : `<div class="row" style="gap:6px"><button class="btn fill sp" data-act="dtPlay">${P.timer ? '⏸ Pausa' : L.min === 0 ? '▶ Arrancar' : '▶ Seguir'}</button>
+    ${[1, 2, 4].map(v => `<button class="btn sm ${P.vel === v ? 'fill' : ''}" data-act="dtVel" data-v="${v}">x${v}</button>`).join('')}
+    <button class="btn sm" data-act="dtCambio">Cambio ${L.cambios[yo]}/5</button></div>
+  ${L.entretiempo ? '<div class="aviso">' + ic('reloj') + '<div>Entretiempo: es el momento para cambios y ajustar la táctica. Los cambios acá no gastan ventana.</div></div>' : ''}
+  <details class="card" ${P.timer ? '' : 'open'}><summary class="b">Táctica en vivo</summary><div style="margin-top:10px">${tacticaHTML(L.t[yo], 'liveTac')}</div></details>`}
+  <div class="card"><h3>Relato</h3><div class="feed">${ev.slice().reverse().map(e => `<div class="ev ${e.tipo}"><span class="m">${e.m}</span><span class="t">${esc(e.txt)}</span></div>`).join('') || '<div class="small muted">Esperando el pitazo inicial…</div>'}</div></div>`;
+}
+function dtFin() {
+  const L = P.live, ctx = L.ctx || {};
+  return `<div class="row wrapf" style="gap:8px">${ctx.camp ? '<button class="btn fill" data-act="campVolver">Volver a la campaña</button>' : `<button class="btn fill" data-act="dtRevancha">Revancha</button><button class="btn" data-act="dtNuevo">Otro partido</button>`}
+  <button class="btn ghost" data-act="copiar" data-t="${esc(`Dirigí a ${L.eq[L.yo].n} en Tablón: ${L.eq[0].n} ${L.g[0]} - ${L.g[1]} ${L.eq[1].n}${L.pen ? ` (penales ${L.pen[0]}-${L.pen[1]})` : ''} ⚽ ${location.origin}`)}">Compartir</button></div>`;
+}
+function dtArrancar(L, V, yoLocal, t, ctx) {
+  dtStop();
+  const tYo = Object.assign({}, t), tRiv = M.tacticaIA((yoLocal ? V : L).r, (yoLocal ? L : V).r);
+  const Pm = new M.Partido(L, V, yoLocal ? tYo : tRiv, yoLocal ? tRiv : tYo, (Date.now() ^ M.hash(L.id + V.id)) >>> 0, { ia: yoLocal ? [false, true] : [true, false], neutral: ctx && ctx.neutral });
+  Pm.yo = yoLocal ? 0 : 1; Pm.ctx = ctx || {}; P.live = Pm; go('dt');
+}
+function dtStop() { if (P.timer) { clearInterval(P.timer); P.timer = null; } }
+function dtTick() {
+  const L = P.live; if (!L) return dtStop();
+  const nuevos = L.paso();
+  if (nuevos.some(e => e.tipo === 'gol')) { P.golFx = true; setTimeout(() => { P.golFx = false; if (location.hash === '#dt') render(); }, 1100); if (navigator.vibrate) navigator.vibrate(120); }
+  if (L.entretiempo || L.fin) { dtStop(); if (L.fin && L.ctx && L.ctx.ko && L.g[0] === L.g[1]) L.penales(); }
+  if (location.hash === '#dt') render(); else dtStop();
+}
+function dtPlay() { const L = P.live; if (!L || L.fin) return; if (P.timer) return dtStop(), render();
+  if (L.entretiempo) L.entretiempo = false; P.timer = setInterval(dtTick, [0, 650, 320, 140][P.vel] || 650); render(); }
+
+/* ===== Campaña DT (Pro) ===== */
+function campNueva(c, yo) {
+  const fx = fixture(c), fechas = c === 'LPF' ? fx.fechas.filter(f => f.n <= 15) : fx.fechas;
+  const zona = M.zonaDe(compE(c), yo);
+  return { c, yo, zona, fechas: fechas.map(f => ({ n: f.n, ps: f.ps.filter(p => c !== 'PN' || M.zonaDe(compE(c), p.h) === zona || M.zonaDe(compE(c), p.a) === zona).map(p => ({ id: 'K' + p.id, h: p.h, a: p.a })) })),
+    res: {}, i: 0, fase: 'liga', seed: Date.now() >>> 0 };
+}
+const campEquipos = K => K.c === 'LPF' ? equiposDe('LPF') : compE(K.c).zonas[K.zona];
+const campTabla = K => M.tabla(campEquipos(K), { fechas: K.fechas }, K.res);
+function campSimResto(K, ps) { ps.forEach(p => { if (!K.res[p.id]) { const r = M.simRapido(club(p.h), club(p.a), (K.seed ^ M.hash(p.id)) >>> 0, { neutral: p.neutral }); K.res[p.id] = { l: r.l, v: r.v, e: 'F' }; if (p.ko && r.l === r.v) K.res[p.id].p = ((K.seed + M.hash(p.id)) % 2) ? 'l' : 'v'; } }); }
+function campPartidoMio(K) {
+  if (K.fase === 'liga') { const f = K.fechas[K.i]; return f && f.ps.find(p => p.h === K.yo || p.a === K.yo); }
+  if (K.fase === 'po') { const L = M.llave('K', 'AP', K.top16, K.res); for (const k of ['O','C','S','F']) { const p = L[k].find(x => (x.h === K.yo || x.a === K.yo) && !K.res[x.id]); if (p) return Object.assign(p, { ko: true }); } }
+  if (K.fase === 'final') return K.final;
+  return null;
+}
+function campAvanzar(K) {
+  if (K.fase === 'liga') {
+    campSimResto(K, K.fechas[K.i].ps); K.i++;
+    if (K.i >= K.fechas.length) { const tb = campTabla(K), pos = tb.findIndex(x => x.id === K.yo) + 1; K.pos = pos;
+      if (K.c === 'LPF') { if (pos <= 16) { K.fase = 'po'; K.top16 = tb.slice(0, 16).map(x => x.id); } else K.fase = 'fin'; }
+      else if (pos === 1) { const otra = Object.keys(compE('PN').zonas).find(z => z !== K.zona), rival = M.tabla(compE('PN').zonas[otra], fixture('PN'), proyeccion('PN'))[0].id;
+        K.fase = 'final'; K.final = { id: 'K-FINAL', h: K.yo, a: rival, ko: true, neutral: true }; }
+      else K.fase = 'fin'; }
+  } else if (K.fase === 'po') {
+    const L = M.llave('K', 'AP', K.top16, K.res); for (const k of ['O','C','S','F']) campSimResto(K, L[k].filter(p => p.h && p.a).map(p => Object.assign(p, { ko: true })));
+    let L2 = M.llave('K', 'AP', K.top16, K.res); const vivo = ['O','C','S','F'].some(k => L2[k].some(p => (p.h === K.yo || p.a === K.yo) && !K.res[p.id]));
+    if (!vivo) { for (let i = 0; i < 4 && !L2.campeon; i++) { ['O','C','S','F'].forEach(k => campSimResto(K, L2[k].filter(p => p.h && p.a).map(p => Object.assign(p, { ko: true })))); L2 = M.llave('K', 'AP', K.top16, K.res); }
+      K.fase = 'fin'; K.campeon = L2.campeon; }
+  } else if (K.fase === 'final') { K.fase = 'fin'; K.campeon = M.ganador(K.final, K.res[K.final.id]); }
+  LS.set('camp', K);
+}
+function campRegistrar(K, p, r) { K.res[p.id] = r; campAvanzar(K); }
+V.campania = () => {
+  if (!S.premium) return `<div class="hero"><div class="kick">Campaña DT</div><h2 style="margin:6px 0">Llevá a tu club a la gloria</h2><p class="small muted">Elegí un equipo y dirigilo fecha por fecha en el Apertura de la Liga Profesional (con playoffs) o en tu zona de la Primera Nacional (con la final por el ascenso). El resto de los partidos se simula solo.</p></div>${upsell('La Campaña DT')}`;
+  const K = LS.get('camp', null);
+  if (!K) return `<div class="hero"><div class="kick">Campaña DT</div><h2 style="margin:6px 0">Nueva campaña</h2><p class="small muted">Liga Profesional: 15 fechas del Apertura y playoffs. Primera Nacional: tu zona completa y, si salís primero, la final por el ascenso.</p></div>
+    <div class="card col"><label class="tiny muted b">Torneo</label><select id="kC">${sel([['LPF','Liga Profesional · Apertura'],['PN','Primera Nacional · tu zona']], 'LPF')}</select>
+    <label class="tiny muted b">Tu equipo</label><select id="kYo">${['LPF','PN'].map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => !t.ph).map(t => `<option value="${c}|${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('')}</select>
+    <button class="btn fill" data-act="campNueva">Empezar campaña</button></div>`;
+  const tb = campTabla(K), yo = club(K.yo), pos = tb.findIndex(x => x.id === K.yo) + 1, mio = campPartidoMio(K);
+  let centro = '';
+  if (K.fase === 'fin') centro = `<div class="hero c"><div class="kick">Fin de la campaña</div>${K.campeon === K.yo ? `<h2>🏆 ¡${K.c === 'LPF' ? 'CAMPEÓN DEL APERTURA' : 'ASCENDISTE A PRIMERA'}!</h2>` : `<h2>Terminaste ${K.pos}.º</h2><p class="small muted">${K.c === 'LPF' ? (K.pos > 16 ? 'Quedaste afuera de los playoffs.' : 'Te eliminaron en los playoffs.') + (K.campeon ? ' Campeón: ' + esc(club(K.campeon).n) + '.' : '') : K.pos <= 8 ? 'Te tocaría jugar el Reducido por el segundo ascenso.' : tb.length - K.pos < 2 ? 'Zona de descenso.' : 'Temporada de mitad de tabla.'}</p>`}
+    <button class="btn fill" style="margin-top:10px" data-act="campBorrar">Nueva campaña</button></div>`;
+  else if (mio) { const H = club(mio.h), A = club(mio.a);
+    centro = `<div class="hero"><div class="kick">${K.fase === 'liga' ? 'Fecha ' + K.fechas[K.i].n + ' de ' + K.fechas[K.fechas.length - 1].n : K.fase === 'final' ? 'Final por el ascenso' : 'Playoffs · ' + { O: 'Octavos', C: 'Cuartos', S: 'Semifinal', F: 'FINAL' }[mio.ronda]}</div>
+      <div class="marcador" style="margin-top:10px"><div>${badge(H, 'lg')}<div class="nm">${esc(H.n)}</div></div><div class="cz" style="color:var(--mu)">VS</div><div>${badge(A, 'lg')}<div class="nm">${esc(A.n)}</div></div></div>
+      <div class="row" style="margin-top:14px"><button class="btn fill sp" data-act="campJugar">Dirigir el partido</button><button class="btn" data-act="campRapido">Simular</button></div></div>`; }
+  return `<div class="row" style="margin-top:12px">${badge(yo, 'lg')}<div class="sp"><div class="cz b" style="font-size:17px">${esc(yo.n)}</div><div class="small muted">${K.c === 'LPF' ? 'Apertura' : 'Primera Nacional · Zona ' + K.zona} · vas ${pos}.º</div></div></div>
+  ${centro}<h2>Tabla de tu campaña</h2><div class="card">${tablaHTML(tb, K.c, K.c === 'LPF' ? { cut: 16 } : { cut: 8, desc: 2 })}</div>
+  ${K.fase !== 'fin' ? '<button class="btn ghost sm" data-act="campBorrar">Abandonar y empezar otra</button>' : ''}`;
+};
+
+/* ===== Clubes, canchas, formato ===== */
+V.clubes = () => { const c = P.comp, comp = compE(c);
+  return Object.entries(comp.zonas).map(([z, ts]) => `${c !== 'LPF' ? `<h2>Zona ${esc(z)}</h2>` : '<h2>Los 30 de Primera</h2>'}<div class="grid2">${ts.map(t => `<button class="card row" data-go="club/${t.id}" style="margin:0;text-align:left">${badge(t)}<div><b class="small">${esc(t.n)}</b><div class="tiny muted">${esc(t.ci || '')}</div></div></button>`).join('')}</div>`).join('') + firma(); };
+V.club = id => {
+  const t = club(id), comps = COMPS.filter(c => equiposDe(c).some(x => x.id === id)), c = comps[0] || P.comp;
+  const fx = fixture(c), R = S.res[c] || {}, ps = []; fx.fechas.forEach(f => f.ps.forEach(p => { if (p.h === id || p.a === id) ps.push({ p, f }); }));
+  const prox = ps.filter(x => !R[x.p.id] || R[x.p.id].e !== 'F').slice(0, 5), jug = ps.filter(x => R[x.p.id] && R[x.p.id].e === 'F').slice(-5).reverse();
+  const tb = c === 'LPF' ? tablaLPF('AN') : M.tabla(compE(c).zonas[M.zonaDe(compE(c), id)] || [], fx, R);
+  const pos = tb.findIndex(x => x.id === id) + 1;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Estadio ' + t.e + ' ' + (t.ci || ''))}`;
+  return `<button class="btn ghost sm" data-act="atras" style="margin-top:12px">‹ Volver</button>
+  <div class="hero c"><div class="row" style="justify-content:center">${badge(t, 'xl')}</div><h2 style="margin:12px 0 2px">${esc(t.n)}</h2><div class="muted small">${t.a ? esc(t.a) + ' · ' : ''}${esc(t.ci || '')}${t.pr ? ', ' + esc(t.pr) : ''}</div>
+    <div class="row" style="justify-content:space-around;margin-top:14px"><div><div class="kpi">${t.f || '—'}</div><div class="tiny muted">Fundado</div></div><div><div class="kpi">${pos || '—'}${pos ? '.º' : ''}</div><div class="tiny muted">${c === 'LPF' ? 'TABLA ANUAL' : 'EN SU ZONA'}</div></div><div><div class="kpi">${t.r}</div><div class="tiny muted">Rating DT</div></div></div>
+    ${t.col ? `<div class="row" style="justify-content:center;margin-top:12px"><i style="width:22px;height:22px;border-radius:4px;background:${t.col[0]};border:1px solid var(--line)"></i><i style="width:22px;height:22px;border-radius:4px;background:${t.col[1]};border:1px solid var(--line)"></i><span class="tiny muted">Colores</span></div>` : ''}</div>
+  <div class="card"><h3>${esc(t.e || 'Estadio a definir')}</h3><div class="small muted">${esc(t.ci || '')}${t.cap ? ' · capacidad ' + fmtN(t.cap) : ''}</div>${t.e && t.e !== 'A definir' ? `<a class="btn sm ghost" style="margin-top:10px" href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}</div>
+  ${t.ph ? '<div class="aviso">' + ic('alerta') + '<div>Este lugar todavía no tiene dueño: se completa cuando terminen los torneos de ascenso.</div></div>' : ''}
+  <h2>Próximos partidos</h2><div class="card">${prox.map(x => filaPartido(x.p, c)).join('') || '<div class="small muted">Sin partidos pendientes.</div>'}</div>
+  ${jug.length ? `<h2>Últimos resultados</h2><div class="card">${jug.map(x => filaPartido(x.p, c)).join('')}</div>` : ''}
+  <button class="btn block ${S.miClub === t.id ? '' : 'ghost'}" data-act="setMiClub" data-id="${t.id}" style="margin-bottom:10px">${S.miClub === t.id ? '★ Es tu club' : '☆ Seguir como mi club'}</button>
+  <button class="btn fill block" data-act="dtDesde" data-l="${t.id}" data-v="${(prox[0] && (prox[0].p.h === id ? prox[0].p.a : prox[0].p.h)) || 'river'}" data-yo="${t.id}">Dirigilo en Modo DT</button>`;
+};
+V.canchas = () => {
+  const q = M.norm(P.qCancha || ''), todas = []; const vistos = new Set();
+  COMPS.forEach(c => equiposDe(c).forEach(t => { if (t.ph || vistos.has(t.id)) return; vistos.add(t.id); todas.push(Object.assign({ comp: c }, t)); }));
+  const f = todas.filter(t => (P.cComp || 'todas') === 'todas' || t.comp === P.cComp).filter(t => !q || M.norm(t.e + ' ' + t.n + ' ' + t.ci).includes(q)).sort((a, b) => (b.cap || 0) - (a.cap || 0));
+  return `<h2>Canchas 2027</h2><input placeholder="Buscar estadio, club o ciudad" value="${esc(P.qCancha || '')}" data-ch="qCancha">
+  <div class="chips" style="margin-top:10px">${[['todas','Todas'],['LPF','Primera'],['PN','Nacional'],['FA','Federal A']].map(([k, t]) => `<button class="chip ${(P.cComp || 'todas') === k ? 'on' : ''}" data-act="cComp" data-v="${k}">${t}</button>`).join('')}</div>
+  <div class="card">${f.map(t => `<div class="list-sede">${badge(t)}<div class="sp"><b class="small">${esc(t.e)}</b><div class="tiny muted">${esc(t.n)} · ${esc(t.ci || '')}</div></div><div class="r"><div class="b small">${t.cap ? fmtN(t.cap) : '—'}</div>
+    <a class="tiny" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Estadio ' + t.e + ' ' + (t.ci || ''))}" target="_blank" rel="noopener">Mapa</a></div></div>`).join('') || '<div class="empty">No hay canchas con esa búsqueda.</div>'}</div>
+  <p class="tiny muted">Capacidades según las fichas públicas de cada torneo; pueden variar por obras o habilitaciones.</p>${firma()}`;
+};
+V.formato = () => `<h2>Cómo se juega en 2027</h2>${COMPS.map(c => `<div class="card"><h3 class="cz" style="color:var(--au)">${esc(D.comps[c].nombre)}</h3><p class="small">${esc(D.comps[c].formato)}</p><p class="tiny muted" style="margin-top:6px">${S.fxOf[c] ? 'Fixture oficial cargado.' : 'Fixture provisorio hasta el sorteo oficial.'}</p></div>`).join('')}<div class="aviso">${ic('info')}<div>${esc(D.notaProvisoria)}</div></div>${firma()}`;
+
+V.cuenta = () => `<h2>Mi cuenta</h2>
+  ${S.modo === 'local' ? '<div class="aviso">' + ic('prueba') + '<div><b>Modo prueba.</b> Tablón todavía no está conectado a la nube: todo se guarda en este teléfono y tenés todo desbloqueado para probar.</div></div>' : ''}
+  ${S.modo === 'nube' ? (S.user ? `<div class="card row">${S.user.photoURL ? `<img src="${esc(S.user.photoURL)}" alt="" width="44" height="44" style="border-radius:50%">` : ''}<div class="sp"><b>${esc(S.user.displayName || S.user.email)}</b><div class="tiny muted">${S.premium ? '<span class="tag au">PRO</span>' : 'Versión gratis'}${S.admin ? ' <span class="tag cy">ADMIN</span>' : ''}</div></div><button class="btn sm ghost" data-act="logout">Salir</button></div>`
+    : `<div class="card"><p class="small">Entrá con Google para guardar tu Prode en la nube, sumarte a grupos y activar Tablón Pro.</p><button class="btn fill" style="margin-top:10px" data-act="login">Entrar con Google</button></div>`) : ''}
+  <div class="card col"><label class="tiny muted b">Tu nombre en los rankings</label><div class="row"><input id="nom" value="${esc(S.nombre)}" maxlength="24" placeholder="Cómo te ven tus amigos"><button class="btn sm" data-act="guardarNom">Guardar</button></div></div>
+  <div class="card col"><h3>Tablón Pro</h3>${S.premium ? '<p class="small">Tenés Tablón Pro: Campaña DT completa y crear grupos de Prode.</p>' : `<p class="small muted">Desbloqueá la Campaña DT y la creación de grupos de Prode.</p><div class="row"><input id="clave" placeholder="TBL-XXXX-XXXX" autocapitalize="characters"><button class="btn fill sm" data-act="canjear">Activar</button></div>
+    <a class="small" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">¿No tenés clave? Pedila por WhatsApp</a>`}</div>
+  ${S.user ? `<div class="card"><div class="tiny muted b">Tu código de usuario</div><div class="row" style="margin-top:6px"><code class="small" style="word-break:break-all">${esc(S.user.uid)}</code><button class="btn sm ghost" data-act="copiar" data-t="${esc(S.user.uid)}">Copiar</button></div><p class="tiny muted" style="margin-top:6px">Sirve para darte permisos de administrador.</p></div>` : ''}
+  ${S.admin ? `<button class="btn block" data-go="admin">${ic('llave', 18)} Panel de administración</button>` : ''}
+  ${firma()}`;
+
+/* ===== Panel admin ===== */
+const PROMPT_FX = c => `Te paso el fixture OFICIAL de la ${D.comps[c].nombre} 2027 del fútbol argentino. Convertilo a JSON con EXACTAMENTE este formato y respondé SOLO con el JSON, sin texto antes ni después:
+{"zonas":{"A":["Nombre del club", "..."]},"fechas":[{"n":1,"d":"2027-01-24","ps":[{"h":"Club local","a":"Club visitante","t":"21:00","s":"Estadio si figura"}]}]}
+Reglas:
+- Si todos juegan contra todos en un solo grupo, usá una sola zona llamada "U".
+- "n" es el número de fecha. "d" es el primer día de esa fecha en formato AAAA-MM-DD (si no figura, poné "").
+- "t" (hora) y "s" (estadio) solo si figuran; si no, dejalos vacíos.
+- Usá el nombre completo y habitual de cada club (por ejemplo "Gimnasia y Esgrima (LP)", "Estudiantes (LP)", "Central Córdoba (SdE)").
+- No inventes partidos: copiá solo lo que está en el texto.
+Este es el fixture:
+`;
+V.admin = () => {
+  if (!S.admin) return '<div class="empty">Esta sección es solo para administradores.</div>';
+  const c = P.comp, fx = fixture(c), n = P.admFecha[c] || fechaActual(c), f = fx.fechas.find(x => x.n === n) || fx.fechas[0], R = S.res[c] || {}, of = S.fxOf[c];
+  return `<h2>Panel de administración</h2><p class="small muted">Torneo seleccionado arriba: <b>${esc(D.comps[c].nombre)}</b>. ${S.modo === 'local' ? 'Modo prueba: lo que cargues queda solo en este teléfono.' : 'Lo que guardes lo ven todos al instante.'}</p>
+  <div class="card au"><h3>1 · Resultados de una fecha</h3>
+    <div class="fechabar"><button class="icbtn" data-act="admF" data-d="-1">‹</button><div class="t b">Fecha ${f.n} · ${fmtF(f.d)}</div><button class="icbtn" data-act="admF" data-d="1">›</button></div>
+    ${f.ps.map(p => { const r = R[p.id] || {}; return `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line)" data-fila="${p.id}"><span class="sp b">${esc(club(p.h).c)}</span>
+      <input style="width:54px" type="number" min="0" inputmode="numeric" data-k="l" value="${r.l ?? ''}"><span>-</span><input style="width:54px" type="number" min="0" inputmode="numeric" data-k="v" value="${r.v ?? ''}">
+      <span class="sp b r">${esc(club(p.a).c)}</span><select style="width:96px" data-k="e">${sel([['F','Final'],['J','En juego'],['S','Susp.']], r.e || 'F')}</select></div>`; }).join('')}
+    <button class="btn fill block" style="margin-top:10px" data-act="admFecha" data-n="${f.n}">Guardar la fecha</button>
+    <p class="tiny muted" style="margin-top:6px">Dejá los dos casilleros vacíos para borrar un resultado. Los playoffs se cargan tocando cada cruce en Fixture → Playoffs.</p></div>
+  <div class="card"><h3>2 · Pegar resultados</h3><p class="small muted">Un partido por renglón, así: <code>Boca 2 - 1 River</code>. Sirve para copiar de una página de resultados.</p>
+    <textarea id="txtRes" rows="5" placeholder="Racing 1 - 0 Independiente&#10;Talleres 2 - 2 Belgrano"></textarea><button class="btn block" style="margin-top:8px" data-act="admPegar">Revisar</button><div id="pegarOut"></div></div>
+  <div class="card"><h3>3 · Fixture oficial</h3><p class="small">Estado: ${of ? `<span class="tag ok">OFICIAL</span> cargado el ${new Date(of.ts).toLocaleDateString('es-AR')}` : '<span class="tag au">PROVISORIO</span>'}</p>
+    <ol class="small muted" style="margin:8px 0 8px 18px"><li>Tocá «Copiar texto para la IA».</li><li>Pegalo en ChatGPT, Gemini o Claude y abajo pegá el fixture oficial (copiado de la web o de una foto).</li><li>Copiá el JSON que te devuelve y pegalo acá.</li></ol>
+    <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_FX(c))}">Copiar texto para la IA</button>
+    <textarea id="txtFx" rows="5" style="margin-top:8px" placeholder='{"zonas":{...},"fechas":[...]}'></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admFx">Revisar fixture</button>${of ? '<button class="btn ghost sm" data-act="admFxBorrar">Volver al provisorio</button>' : ''}</div><div id="fxOut"></div></div>
+  <div class="card"><h3>4 · Escudos</h3>
+    <label class="row small" style="justify-content:space-between;margin:4px 0 10px"><span>Mostrar escudos en la app</span><input type="checkbox" data-ch="escOn" ${S.escudosOn ? 'checked' : ''} style="width:auto"></label>
+    <p class="small muted">Elegí varias imágenes juntas (PNG con fondo transparente). Nombrá cada archivo como el club: <code>boca.png</code>, <code>river plate.png</code>, <code>gimnasia lp.png</code>. Se achican solas.</p>
+    <input type="file" accept="image/*" multiple data-ch="escFiles" style="margin-top:8px"><div id="escOut"></div>
+    <div class="escgrid">${equiposDe(c).filter(t => !t.ph).map(t => `<label class="escit" title="${esc(t.n)}">${(S.escudos[c] || {})[t.id] ? `<img src="${S.escudos[c][t.id]}" alt="">` : `<span>${esc(t.c)}</span>`}<input type="file" accept="image/*" data-ch="escUno" data-id="${t.id}" hidden></label>`).join('')}</div>
+    <p class="tiny muted">Tocá un escudo para cambiar ese solo. ${Object.keys(S.escudos[c] || {}).length} de ${equiposDe(c).filter(t => !t.ph).length} cargados en ${esc(D.comps[c].nombre)}.</p>
+    ${Object.keys(S.escudos[c] || {}).length ? `<button class="btn ghost sm" data-act="escBorrar">Quitar todos los de ${esc(D.comps[c].corto)}</button>` : ''}</div>
+  ${c === 'LPF' ? `<div class="card"><h3>5 · Promedios</h3><p class="small">Estado: ${S.promedios.LPF ? `<span class="tag ok">CARGADA</span> base de ${Object.keys(S.promedios.LPF.base || {}).length} equipos` : '<span class="tag au">SIN BASE</span>'}</p>
+    <p class="small muted">Copiá el texto para la IA, pegalo junto con la tabla de promedios 2026 (al cierre de la temporada) y pegá acá lo que te devuelve.</p>
+    <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_PROM)}">Copiar texto para la IA</button>
+    <textarea id="txtProm" rows="4" style="margin-top:8px" placeholder='{"Boca Juniors":{"pts":180,"pj":96}, ...}'></textarea>
+    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admProm">Revisar y guardar</button>${S.promedios.LPF ? '<button class="btn ghost sm" data-act="admPromBorrar">Borrar base</button>' : ''}</div><div id="promOut"></div></div>` : ''}
+  <div class="card"><h3>${c === 'LPF' ? 6 : 5} · Claves de Tablón Pro</h3><div class="row"><input id="cN" type="number" min="1" max="50" value="5" style="width:80px"><input id="cNota" placeholder="Nota (a quién se la diste)"><button class="btn fill sm" data-act="admClaves">Generar</button></div>
+    <div id="clavesOut"></div><button class="btn ghost sm" style="margin-top:8px" data-act="admVerClaves">Ver todas las claves</button></div>
+  <div class="card small muted"><h3 style="color:var(--tx)">${c === 'LPF' ? 7 : 6} · Sumar otro administrador</h3>Pedile que entre a Tablón, abra «Mi cuenta» y te pase su código de usuario. En la consola de Firebase, Firestore, creá en la colección <code>admins</code> un documento con ese código como ID (puede estar vacío).</div>`;
+};
+const PROMPT_PROM = `Te paso la tabla de promedios del fútbol argentino al cierre de la temporada 2026. Para cada club armá un JSON con los PUNTOS y los PARTIDOS JUGADOS que suma en las temporadas que cuentan para el promedio (sin incluir 2027). Respondé SOLO con el JSON, con este formato exacto:
+{"Boca Juniors":{"pts":180,"pj":96},"River Plate":{"pts":175,"pj":96}}
+Usá el nombre completo y habitual de cada club. No inventes números: copiá los de la tabla.
+Esta es la tabla:
+`;
+let fxPendiente = null;
+function achicar(file) { return new Promise((ok, mal) => { const fr = new FileReader(); fr.onerror = mal; fr.onload = () => { const im = new Image(); im.onerror = mal; im.onload = () => {
+  const L = 96, k = Math.min(1, L / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), cv = document.createElement('canvas'); cv.width = L; cv.height = L;
+  cv.getContext('2d').drawImage(im, (L - w) / 2, (L - h) / 2, w, h); let u = cv.toDataURL('image/webp', .85); if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/png'); ok(u); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+function revisarFixture(c, txt) {
+  const i = txt.indexOf('{'), j = txt.lastIndexOf('}'); if (i < 0) throw new Error('No encuentro el JSON.');
+  const J = JSON.parse(txt.slice(i, j + 1)); if (!Array.isArray(J.fechas)) throw new Error('Falta la lista "fechas".');
+  const nuevos = {}, mapa = name => { let t = buscarClub(name); if (!t) { const id = M.norm(name).replace(/ /g, '-'); t = nuevos[id] = nuevos[id] || { id, n: name, c: name.replace(/\(.*\)/, '').trim().slice(0, 3).toUpperCase(), r: c === 'LPF' ? 68 : c === 'PN' ? 60 : 53, e: '' }; } return t.id; };
+  const fechas = J.fechas.map((f, k) => ({ n: +f.n || k + 1, d: /^\d{4}-\d\d-\d\d$/.test(f.d || '') ? f.d : '', ps: (f.ps || []).map(p => { const o = { h: mapa(p.h), a: mapa(p.a) }; if (p.t) o.t = String(p.t); if (p.s) o.s = String(p.s); return o; }) }));
+  let zonas = {}; if (J.zonas && typeof J.zonas === 'object') Object.entries(J.zonas).forEach(([z, ns]) => zonas[z] = [...new Set((ns || []).map(mapa))]);
+  if (!Object.keys(zonas).length) { const s = new Set(); fechas.forEach(f => f.ps.forEach(p => { s.add(p.h); s.add(p.a); })); zonas = { U: [...s] }; }
+  return { fx: { oficial: true, ts: Date.now(), fechas, zonas, equipos: Object.values(nuevos) }, nuevos: Object.values(nuevos) };
+}
+
+/* ===== Menú y render ===== */
+const NAV = [['inicio','Inicio','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['fixture','Fixture','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
+  ['tablas','Tablas','<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],['prode','Prode','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>'],['dt','Modo DT','<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>']];
+function abrirSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('on'); $('#velo').classList.add('on'); }
+function cerrarSheet() { $('#sheet').classList.remove('on'); $('#velo').classList.remove('on'); }
+function menu() { abrirSheet(`<div class="menu">${[['clubes','escudo','Clubes'],['canchas','cancha','Canchas'],['campania','copa','Campaña DT'],['formato','lista','Cómo se juega cada torneo'],['cuenta','usuario','Mi cuenta']].concat(S.admin ? [['admin','llave','Panel de administración']] : [])
+  .map(([r, i, t]) => `<button data-go="${r}">${ic(i, 22)}${t}</button>`).join('')}${P.instalar ? `<button data-act="instalar">${ic('telefono', 22)}Instalar Tablón en el teléfono</button>` : ''}</div>`); }
+function go(r) { if (location.hash === '#' + r) render(); else location.hash = r; }
+let ultimoScroll = {};
+function render() {
+  const h = (location.hash || '#inicio').slice(1), [ruta, arg] = [h.split('/')[0], decodeURIComponent(h.split('/').slice(1).join('/'))];
+  const vista = V[ruta] ? ruta : 'inicio';
+  { const mc = S.miClub && club(S.miClub), ro = document.documentElement.style;  // la app se pone la camiseta de tu club
+    ro.setProperty('--rayas', mc && mc.col ? `repeating-linear-gradient(90deg,${mc.col[0]} 0 6px,${mc.col[1]} 6px 12px)` : 'var(--au)'); }
+  $('#comps').innerHTML = COMPS.map(c => `<button class="chip ${P.comp === c ? 'on' : ''}" data-act="comp" data-c="${c}">${esc(D.comps[c].nombre)}</button>`).join('');
+  $('#comps').style.display = ['partido','club','cuenta','dt','campania','formato'].includes(vista) ? 'none' : '';
+  const idx = NAV.findIndex(x => x[0] === vista);
+  $('#nav').innerHTML = `<i class="muesca" style="--i:${idx < 0 ? -9 : idx}"></i>` + NAV.map(([r, t, ic]) => `<button class="${vista === r ? 'on' : ''}" data-go="${r}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg>${t}</button>`).join('');
+  const y = window.scrollY, html = V[vista](arg), nueva = render._ultima !== h;
+  $('#app').innerHTML = html;
+  if (nueva) { const a = $('#app'); a.classList.remove('entra'); void a.offsetWidth; a.classList.add('entra'); rodar(a); }
+  if (!nueva) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  render._ultima = h;
+}
+function rodar(root) { root.querySelectorAll('[data-roll]').forEach(el => { const fin = +el.dataset.roll; if (!fin || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), dur = 900; const f = t => { const k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(fin * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+}
+
+/* ===== Eventos ===== */
+document.addEventListener('click', async e => {
+  const g = e.target.closest('[data-go]'), a = e.target.closest('[data-act]');
+  if (a) {
+    const d = a.dataset, act = d.act;
+    try {
+      switch (act) {
+        case 'menu': return menu();
+        case 'cerrar': return cerrarSheet();
+        case 'cuenta': return go('cuenta');
+        case 'atras': return history.length > 1 ? history.back() : go('inicio');
+        case 'avisoOk': P.verAviso = false; LS.set('avisoOk', true); return render();
+        case 'comp': P.comp = d.c; LS.set('comp', d.c); return render();
+        case 'vista': P.tabla[d.k] = d.v; LS.set('tablaVista', P.tabla); return render();
+        case 'fecha': case 'fechaPr': case 'admF': {
+          const c = P.comp, key = act === 'fecha' ? c : act === 'fechaPr' ? 'pr' + c : null, tot = fixture(c).fechas.length;
+          if (act === 'admF') { P.admFecha[c] = Math.min(tot, Math.max(1, (P.admFecha[c] || fechaActual(c)) + +d.d)); }
+          else P.fecha[key] = Math.min(tot, Math.max(1, (P.fecha[key] || fechaActual(c)) + +d.d));
+          return render(); }
+        case 'irFecha': P.fecha[P.comp] = +d.n; return render();
+        case 'proy': P.proy = !P.proy; return render();
+        case 'pkPick': { const hit = buscarPartido(d.id); if (!hit) return; const p = hit.p || hit, t = club(+d.s ? p.a : p.h), pk = S.prode[d.id];
+          return abrirSheet(`<h3>Goles de ${esc(corto(t))}</h3><p class="small muted" style="margin:-2px 0 12px">${esc(corto(club(p.h)))} vs ${esc(corto(club(p.a)))}</p>
+            <div class="golgrid">${Array.from({ length: 10 }, (_, i) => `<button class="${pk && pk[+d.s] === i ? 'on' : ''}" data-act="pkSet" data-id="${d.id}" data-s="${d.s}" data-v="${i}">${i}</button>`).join('')}</div>`); }
+        case 'pkSet': { const pk = (S.prode[d.id] || [0, 0]).slice(); pk[+d.s] = +d.v; S.setPick(d.id, pk); cerrarSheet(); return render(); }
+        case 'pk': { const pk = (S.prode[d.id] || [0, 0]).slice(); pk[+d.s] = Math.max(0, Math.min(15, pk[+d.s] + +d.d)); S.setPick(d.id, pk); return render(); }
+        case 'login': return await S.login();
+        case 'logout': return S.logout();
+        case 'guardarNom': S.setNombre($('#nom').value.trim()); return toast('Nombre guardado');
+        case 'canjear': await S.canjear($('#clave').value); toast('¡Listo! Ya tenés Tablón Pro'); return render();
+        case 'copiar': try { await navigator.clipboard.writeText(d.t); toast('Copiado'); } catch (er) { abrirSheet(`<p class="small">Copialo a mano:</p><textarea rows="8">${esc(d.t)}</textarea>`); } return;
+        case 'crearGrupo': { const nm = $('#gNom').value.trim(); if (!nm) return toast('Poné un nombre para el grupo'); const code = await S.crearGrupo(nm); toast('Grupo creado. Código: ' + code, 5000); return render(); }
+        case 'unirGrupo': { const nm = await S.unirGrupo($('#gCode').value); toast('Te sumaste a ' + nm); return render(); }
+        case 'verGrupo': P._gdata = null; return verGrupo(d.id);
+        case 'grupoVista': return verGrupo(d.id, d.v);
+        case 'grupoReglas': await S.guardarReglas(d.id, d.v); toast('Reglas actualizadas'); return verGrupo(d.id);
+        case 'x2': S.setPick(d.k, S.prode[d.k] === d.id ? null : d.id); return render();
+        case 'setMiClub': S.setMiClub(S.miClub === d.id ? '' : d.id); toast(S.miClub ? 'Ahora es tu club ★' : 'Dejaste de seguirlo'); return render();
+        case 'cambiarClub': S.setMiClub(''); return render();
+        case 'escBorrar': if (confirmar('¿Quitar todos los escudos de este torneo?')) { const m = {}; Object.keys(S.escudos[P.comp] || {}).forEach(k => m[k] = null); await S.guardarEscudos(P.comp, m); render(); } return;
+        case 'admProm': { const out = $('#promOut'); try { const t = $('#txtProm').value, i = t.indexOf('{'), j = t.lastIndexOf('}'); const J = JSON.parse(t.slice(i, j + 1)), base = {}, no = [];
+            Object.entries(J).forEach(([n, v]) => { const cl = buscarClub(n, equiposDe('LPF')); if (cl && v && +v.pj > 0) base[cl.id] = { pts: +v.pts || 0, pj: +v.pj }; else no.push(n); });
+            if (!Object.keys(base).length) throw new Error('No reconocí ningún club.');
+            await S.guardarPromedios('LPF', { base, ts: Date.now() }); toast('Base de promedios guardada');
+            out.innerHTML = `<div class="small" style="color:var(--ok);margin-top:8px">✓ ${Object.keys(base).length} equipos.${no.length ? ' No reconocí: ' + esc(no.join(', ')) : ''}</div>`; }
+          catch (er) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${esc(er.message)}</div>`; } return; }
+        case 'admPromBorrar': if (confirmar('¿Borrar la base de promedios?')) { await S.guardarPromedios('LPF', null); render(); } return;
+        case 'instalar': if (P.instalar) { P.instalar.prompt(); P.instalar = null; } return cerrarSheet();
+        case 'cComp': P.cComp = d.v; return render();
+        /* DT */
+        case 'dtLocal': P.dt.local = d.v === '1'; LS.set('dt', P.dt); return render();
+        case 'dtTac': P.dt.t[d.k] = d.v; LS.set('dt', P.dt); return render();
+        case 'dtJugar': { const yo = club(P.dt.yo), riv = club(P.dt.rival); return P.dt.local ? dtArrancar(yo, riv, true, P.dt.t) : dtArrancar(riv, yo, false, P.dt.t); }
+        case 'dtDesde': { P.dt = Object.assign(P.dt || { t: { form: '4-4-2', estilo: 'equilibrado', presion: 'media' } }, { yo: d.yo, rival: d.yo === d.l ? d.v : d.l, local: d.yo === d.l }); LS.set('dt', P.dt); P.live = null; dtStop(); return go('dt'); }
+        case 'simRap': { const r = M.simRapido(club(d.l), club(d.v), (Date.now() & 0xffffff)); $('#simOut').innerHTML = `<div class="c" style="margin-top:12px"><div class="score" style="font-size:26px">${r.l} - ${r.v}</div><div class="tiny muted">Simulación (no cuenta para nada). Tocá otra vez para otra.</div></div>`; return; }
+        case 'dtPlay': return dtPlay();
+        case 'dtVel': P.vel = +d.v; if (P.timer) { dtStop(); dtPlay(); } else render(); return;
+        case 'dtCambio': { const L = P.live; if (!L.cambio(L.yo)) toast(L.cambios[L.yo] >= 5 ? 'Ya hiciste los 5 cambios' : 'Ya usaste las 3 ventanas de cambio'); return render(); }
+        case 'liveTac': { const L = P.live; L.t[L.yo][d.k] = d.v; L.log('tactica', `Ajuste táctico de ${L.eq[L.yo].n}: ${d.v}.`, L.yo); return render(); }
+        case 'dtRevancha': { const L = P.live; return dtArrancar(L.eq[0], L.eq[1], L.yo === 0, P.dt.t); }
+        case 'dtNuevo': P.live = null; dtStop(); return render();
+        /* Campaña */
+        case 'campNueva': { const [c, yo] = $('#kYo').value.split('|'), cSel = $('#kC').value;
+          if (c !== cSel) return toast('Elegí un equipo de ' + D.comps[cSel].nombre);
+          LS.set('camp', campNueva(c, yo)); return render(); }
+        case 'campBorrar': if (confirmar('¿Seguro? Se borra la campaña actual.')) { LS.set('camp', null); render(); } return;
+        case 'campRapido': case 'campJugar': { const K = LS.get('camp'), p = campPartidoMio(K); if (!p) return;
+          if (act === 'campRapido') { const r = M.simRapido(club(p.h), club(p.a), (Date.now() & 0xffffff) >>> 0, { neutral: p.neutral }); const res = { l: r.l, v: r.v, e: 'F' }; if (p.ko && r.l === r.v) res.p = Math.random() < .5 ? 'l' : 'v'; campRegistrar(K, p, res); toast(`${club(p.h).c} ${r.l} - ${r.v} ${club(p.a).c}${res.p ? ' (penales)' : ''}`); return render(); }
+          const yoL = p.h === K.yo; P.dt = P.dt || { t: { form: '4-4-2', estilo: 'equilibrado', presion: 'media' } };
+          return dtArrancar(club(p.h), club(p.a), yoL, P.dt.t, { camp: true, ko: !!p.ko, neutral: !!p.neutral, pid: p.id }); }
+        case 'campVolver': { const L = P.live, K = LS.get('camp'), p = campPartidoMio(K);
+          if (p && p.id === L.ctx.pid) { const res = { l: L.g[0], v: L.g[1], e: 'F' }; if (L.pen) res.p = L.pen[0] > L.pen[1] ? 'l' : 'v'; campRegistrar(K, p, res); }
+          P.live = null; return go('campania'); }
+        /* Admin */
+        case 'admGuardar': { const l = $('#aL').value, v = $('#aV').value; if (l === '' || v === '') return toast('Completá los dos goles');
+          const r = { l: +l, v: +v, e: $('#aE').value }; const pp = $('#aP'); if (pp && pp.value) r.p = pp.value;
+          await S.guardarResultados(d.c, { [d.id]: r }); toast('Resultado guardado'); return render(); }
+        case 'admBorrar': await S.guardarResultados(d.c, { [d.id]: null }); toast('Resultado borrado'); return render();
+        case 'admFecha': { const mapa = {}, R = S.res[P.comp] || {};
+          document.querySelectorAll('[data-fila]').forEach(fl => { const id = fl.dataset.fila, l = fl.querySelector('[data-k=l]').value, v = fl.querySelector('[data-k=v]').value, es = fl.querySelector('[data-k=e]').value;
+            if (l === '' && v === '') { if (R[id]) mapa[id] = null; return; } if (l === '' || v === '') return;
+            const r = { l: +l, v: +v, e: es }; if (!R[id] || R[id].l !== r.l || R[id].v !== r.v || R[id].e !== r.e) mapa[id] = r; });
+          if (!Object.keys(mapa).length) return toast('No hay cambios para guardar');
+          await S.guardarResultados(P.comp, mapa); toast(`Guardé ${Object.keys(mapa).length} partido(s)`); return render(); }
+        case 'admPegar': { const c = P.comp, pool = equiposDe(c), lin = M.parseResultados($('#txtRes').value, q => buscarClub(q, pool)), R = S.res[c] || {}, mapa = {};
+          const filas = lin.map(x => { if (x.error) return `<div class="small" style="color:var(--no)">✕ ${esc(x.linea)} — ${esc(x.error)}</div>`;
+            let hit = null; fixture(c).fechas.some(f => f.ps.some(p => { if (p.h === x.h.id && p.a === x.a.id && !(R[p.id] && R[p.id].e === 'F')) { hit = p; return true; } }));
+            if (!hit) fixture(c).fechas.some(f => f.ps.some(p => { if (p.h === x.h.id && p.a === x.a.id) { hit = p; return true; } }));
+            if (!hit) return `<div class="small" style="color:var(--no)">✕ ${esc(x.linea)} — ese cruce no está en el fixture</div>`;
+            mapa[hit.id] = { l: x.l, v: x.v, e: 'F' }; return `<div class="small" style="color:var(--ok)">✓ Fecha ${hit.f}: ${esc(x.h.n)} ${x.l} - ${x.v} ${esc(x.a.n)}</div>`; });
+          window._pegar = mapa;
+          $('#pegarOut').innerHTML = `<div style="margin-top:8px">${filas.join('')}</div>${Object.keys(mapa).length ? `<button class="btn fill block" style="margin-top:8px" data-act="admPegarOk">Guardar ${Object.keys(mapa).length} resultado(s)</button>` : ''}`; return; }
+        case 'admPegarOk': await S.guardarResultados(P.comp, window._pegar || {}); toast('Resultados guardados'); return render();
+        case 'admFx': { const out = $('#fxOut'); try { const r = revisarFixture(P.comp, $('#txtFx').value); fxPendiente = r.fx;
+            const nP = r.fx.fechas.reduce((s, f) => s + f.ps.length, 0);
+            out.innerHTML = `<div class="small" style="margin-top:8px">✓ ${r.fx.fechas.length} fechas, ${nP} partidos, ${Object.values(r.fx.zonas).flat().length} equipos en ${Object.keys(r.fx.zonas).length} zona(s).</div>
+              ${r.nuevos.length ? `<div class="small" style="color:var(--au2);margin-top:4px">Equipos nuevos (se crean con datos básicos): ${r.nuevos.map(t => esc(t.n)).join(', ')}</div>` : ''}
+              <button class="btn fill block" style="margin-top:8px" data-act="admFxOk">Guardar como fixture oficial</button>`; }
+          catch (er) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${esc(er.message)}</div>`; } return; }
+        case 'admFxOk': if (!fxPendiente) return; await S.guardarFixture(P.comp, fxPendiente); fxPendiente = null; toast('Fixture oficial guardado'); return render();
+        case 'admFxBorrar': if (confirmar('¿Volver al fixture provisorio? Los resultados cargados quedan guardados.')) { await S.guardarFixture(P.comp, null); render(); } return;
+        case 'admClaves': { const n = Math.max(1, Math.min(50, +$('#cN').value || 1)), ks = await S.generarClaves(n, $('#cNota').value.trim());
+          $('#clavesOut').innerHTML = `<textarea rows="${Math.min(8, n + 1)}" style="margin-top:8px">${ks.join('\n')}</textarea><button class="btn sm" data-act="copiar" data-t="${esc(ks.join('\n'))}">Copiar claves</button>`; return; }
+        case 'admVerClaves': { const L = await S.listarClaves();
+          return abrirSheet(`<h2 style="margin-top:0">Claves (${L.length})</h2>${L.map(k => `<div class="row small" style="padding:6px 0;border-bottom:1px solid var(--line)"><code class="sp">${esc(k.id)}</code>${k.nota ? `<span class="tiny muted">${esc(k.nota)}</span>` : ''}${k.usada ? '<span class="tag ok">USADA</span>' : '<span class="tag au">LIBRE</span>'}</div>`).join('') || '<div class="empty">Todavía no generaste claves.</div>'}`); }
+      }
+    } catch (er) { console.error(er); toast(er.message || er.code || 'Algo falló'); }
+    return;
+  }
+  if (g) { cerrarSheet(); go(g.dataset.go); }
+});
+function confirmar(t) { const now = Date.now(); if (P._conf && P._conf.t === t && now - P._conf.at < 5000) { P._conf = null; return true; } P._conf = { t, at: now }; toast(t + ' Tocá de nuevo para confirmar.', 5000); return false; }
+document.addEventListener('change', async e => { const el = e.target.closest('[data-ch]'); if (!el) return; const k = el.dataset.ch;
+  if (k === 'miClub' && el.value) { S.setMiClub(el.value); toast('Listo: ' + club(el.value).n + ' es tu club ★'); return render(); }
+  if (k === 'escOn') { await S.setEscudosOn(el.checked); toast(el.checked ? 'Escudos visibles' : 'Escudos ocultos: se ven los distintivos'); return render(); }
+  if (k === 'escUno' && el.files[0]) { try { await S.guardarEscudos(P.comp, { [el.dataset.id]: await achicar(el.files[0]) }); toast('Escudo guardado'); render(); } catch (er) { toast('No pude leer esa imagen'); } return; }
+  if (k === 'escFiles' && el.files.length) { const pool = equiposDe(P.comp), mapa = {}, no = [];
+    for (const f of el.files) { const n = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' '); const cl = buscarClub(n, pool);
+      if (!cl) { no.push(f.name); continue; } try { mapa[cl.id] = await achicar(f); } catch (er) { no.push(f.name); } }
+    if (Object.keys(mapa).length) await S.guardarEscudos(P.comp, mapa);
+    toast(`Guardé ${Object.keys(mapa).length} escudo(s)`); render();
+    if (no.length) { const o = $('#escOut'); if (o) o.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">No reconocí: ${esc(no.join(', '))}. Cambiales el nombre o cargalos de a uno tocando su lugar.</div>`; }
+    return; }
+  if (k === 'dtYo') { P.dt.yo = el.value; if (P.dt.rival === el.value) P.dt.rival = el.value === 'river' ? 'boca' : 'river'; LS.set('dt', P.dt); render(); }
+  if (k === 'dtRival') { P.dt.rival = el.value; LS.set('dt', P.dt); render(); } });
+document.addEventListener('input', e => { const el = e.target.closest('[data-ch="qCancha"]'); if (!el) return; P.qCancha = el.value; clearTimeout(P._q); P._q = setTimeout(() => { render(); const i = document.querySelector('[data-ch="qCancha"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
+window.addEventListener('hashchange', () => { if (location.hash !== '#dt') dtStop(); render(); });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); P.instalar = e; });
+S.on(() => { if (location.hash === '#dt' && P.timer) return; render(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+})();

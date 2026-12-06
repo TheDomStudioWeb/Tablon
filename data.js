@@ -1,0 +1,132 @@
+/* Tablón · datos base de la temporada 2027 (PROVISORIOS hasta el sorteo oficial de diciembre).
+   Club: id, n nombre, c sigla, ci ciudad, pr provincia, e estadio, cap capacidad, f fundación, a apodo,
+         col [color1,color2] (null = sin dato), r rating de juego (solo para el simulador, no es un dato real).
+   Fuentes de estadios y capacidades: tablas de equipos de Wikipedia 2026 (LPF, Primera Nacional, Federal A). */
+(function(){
+const C = (id,n,c,ci,pr,e,cap,f,a,col,r,x) => Object.assign({id,n,c,ci,pr,e,cap,f,a,col,r},x||{});
+
+const LPF = [
+ C('argentinos','Argentinos Juniors','ARG','La Paternal, CABA','Ciudad de Buenos Aires','Diego Armando Maradona',25000,1904,'El Bicho',['#D50A1E','#FFFFFF'],76),
+ C('atl-tucuman','Atlético Tucumán','ATU','San Miguel de Tucumán','Tucumán','Monumental José Fierro',32700,1902,'El Decano',['#7CC0EA','#FFFFFF'],71),
+ C('banfield','Banfield','BAN','Banfield','Buenos Aires','Florencio Sola',21820,1896,'El Taladro',['#00843D','#FFFFFF'],70),
+ C('barracas','Barracas Central','BAR','Barracas, CABA','Ciudad de Buenos Aires','Claudio «Chiqui» Tapia',4400,1904,'El Guapo',['#D50A1E','#FFFFFF'],70),
+ C('belgrano','Belgrano','BEL','Córdoba','Córdoba','Julio César Villagra',30000,1905,'El Pirata',['#7CC0EA','#0A0A0A'],78),
+ C('boca','Boca Juniors','BOC','La Boca, CABA','Ciudad de Buenos Aires','Alberto J. Armando «La Bombonera»',54000,1905,'Xeneize',['#0B3D91','#F6C500'],84),
+ C('central-cordoba','Central Córdoba (SdE)','CCO','Santiago del Estero','Santiago del Estero','Único Madre de Ciudades',34000,1919,'El Ferroviario',['#0A0A0A','#FFFFFF'],68),
+ C('defensa','Defensa y Justicia','DYJ','Florencio Varela','Buenos Aires','Norberto «Tito» Tomaghello',12000,1935,'El Halcón',['#F6C500','#00843D'],72),
+ C('riestra','Deportivo Riestra','RIE','Nueva Pompeya, CABA','Ciudad de Buenos Aires','Guillermo Laza',3000,1931,'El Malevo',['#0A0A0A','#FFFFFF'],67),
+ C('estudiantes','Estudiantes (LP)','EST','La Plata','Buenos Aires','Jorge Luis Hirschi',30000,1905,'El Pincha',['#D50A1E','#FFFFFF'],78),
+ C('gimnasia-lp','Gimnasia y Esgrima (LP)','GIM','La Plata','Buenos Aires','Juan Carmelo Zerillo',26544,1887,'El Lobo',['#1B2A6B','#FFFFFF'],71),
+ C('gimnasia-m','Gimnasia y Esgrima (Mendoza)','GEM','Mendoza','Mendoza','Víctor Legrotaglie',11000,1908,'El Lobo mendocino',['#0A0A0A','#FFFFFF'],67),
+ C('huracan','Huracán','HUR','Parque Patricios, CABA','Ciudad de Buenos Aires','Tomás Adolfo Ducó',48314,1908,'El Globo',['#FFFFFF','#D50A1E'],73),
+ C('independiente','Independiente','IND','Avellaneda','Buenos Aires','Libertadores de América – Ricardo E. Bochini',52853,1905,'El Rojo',['#D50A1E','#FFFFFF'],77),
+ C('ind-rivadavia','Independiente Rivadavia','CSIR','Mendoza','Mendoza','Bautista Gargantini',24000,1913,'La Lepra mendocina',['#1B2A6B','#FFFFFF'],72),
+ C('instituto','Instituto','INS','Córdoba','Córdoba','Juan Domingo Perón',26535,1918,'La Gloria',['#D50A1E','#FFFFFF'],70),
+ C('lanus','Lanús','LAN','Lanús','Buenos Aires','Ciudad de Lanús – Néstor Díaz Pérez',47090,1915,'El Granate',['#7B1E2B','#FFFFFF'],77),
+ C('newells',"Newell's Old Boys",'NOB','Rosario','Santa Fe','Marcelo Bielsa',38095,1903,'La Lepra',['#D50A1E','#0A0A0A'],71),
+ C('platense','Platense','PLA','Florida, Vicente López','Buenos Aires','Ciudad de Vicente López',22530,1905,'El Calamar',['#5A3A22','#FFFFFF'],71),
+ C('racing','Racing Club','RAC','Avellaneda','Buenos Aires','Presidente Perón «El Cilindro»',55880,1903,'La Academia',['#7CC0EA','#FFFFFF'],80),
+ C('river','River Plate','RIV','Núñez, CABA','Ciudad de Buenos Aires','Monumental',83196,1901,'El Millonario',['#FFFFFF','#D50A1E'],84),
+ C('central','Rosario Central','CEN','Rosario','Santa Fe','Gigante de Arroyito',41654,1889,'El Canalla',['#1B3A8C','#F6C500'],78),
+ C('san-lorenzo','San Lorenzo','SLO','Bajo Flores, CABA','Ciudad de Buenos Aires','Pedro Bidegain «Nuevo Gasómetro»',39494,1908,'El Ciclón',['#1B2A6B','#D50A1E'],72),
+ C('sarmiento','Sarmiento (Junín)','SAR','Junín','Buenos Aires','Eva Perón',19000,1911,'El Verde',['#00843D','#FFFFFF'],66),
+ C('talleres','Talleres','TAL','Córdoba','Córdoba','Mario Alberto Kempes',57000,1913,'La T',['#1B2A6B','#FFFFFF'],75),
+ C('tigre','Tigre','TIG','Victoria','Buenos Aires','José Dellagiovanna',26282,1902,'El Matador',['#1B2A6B','#D50A1E'],72),
+ C('union','Unión','UNI','Santa Fe','Santa Fe','15 de Abril',22852,1907,'El Tatengue',['#D50A1E','#FFFFFF'],72),
+ C('velez','Vélez Sarsfield','VEL','Liniers, CABA','Ciudad de Buenos Aires','José Amalfitani',49540,1910,'El Fortín',['#FFFFFF','#1B3A8C'],76),
+ C('asc-final','1.º ascendido (final Primera Nacional)','AS1','A definir','','A definir',null,null,'Godoy Cruz o Tristán Suárez',null,68,{ph:1}),
+ C('asc-reducido','2.º ascendido (Reducido)','AS2','A definir','','A definir',null,null,'Ganador del Reducido (termina en diciembre)',null,66,{ph:1})
+];
+
+/* Primera Nacional: base 2026 sin los 4 descendidos (Acassuso, San Miguel, Nueva Chicago, Güemes),
+   con los 2 descendidos de Primera (Aldosivi, Estudiantes RC) y los ascendidos conocidos. */
+const PN_A = [
+ C('ferro','Ferro Carril Oeste','FER','Caballito, CABA','Ciudad de Buenos Aires','Ricardo Etcheverri',24442,null,null,['#00843D','#FFFFFF'],65),
+ C('moron','Deportivo Morón','MOR','Morón','Buenos Aires','Nuevo Francisco Urbano',32000,null,null,['#D50A1E','#FFFFFF'],63),
+ C('godoy-cruz','Godoy Cruz','GOD','Godoy Cruz','Mendoza','Feliciano Gambarte',21000,null,null,['#1B3A8C','#FFFFFF'],67),
+ C('madryn','Deportivo Madryn','MAD','Puerto Madryn','Chubut','Abel Sastre',8000,null,null,['#0A0A0A','#F6C500'],62),
+ C('colon','Colón','COL','Santa Fe','Santa Fe','Brigadier Estanislao López',40000,null,null,['#D50A1E','#0A0A0A'],64),
+ C('estudiantes-ba','Estudiantes (Caseros)','EBA','Caseros','Buenos Aires','Ciudad de Caseros',16740,null,null,['#0A0A0A','#FFFFFF'],60),
+ C('almirante','Almirante Brown','ALM','Isidro Casanova','Buenos Aires','Fragata Presidente Sarmiento',25000,null,null,['#F6C500','#0A0A0A'],61),
+ C('bolivar','Ciudad de Bolívar','BOL','San Carlos de Bolívar','Buenos Aires','Municipal Eva Perón',4000,null,null,null,58),
+ C('los-andes','Los Andes','LAD','Lomas de Zamora','Buenos Aires','Eduardo Gallardón',38000,null,null,['#D50A1E','#FFFFFF'],59),
+ C('chaco','Chaco For Ever','CFE','Resistencia','Chaco','Juan Alberto García',23000,null,null,['#0A0A0A','#FFFFFF'],59),
+ C('defensores','Defensores de Belgrano','DEF','Núñez, CABA','Ciudad de Buenos Aires','Juan Pasquale',9000,null,null,['#D50A1E','#0A0A0A'],60),
+ C('san-telmo','San Telmo','STE','Dock Sud','Buenos Aires','Osvaldo Baletto',2000,null,null,['#7CC0EA','#FFFFFF'],58),
+ C('racing-cba','Racing (Córdoba)','RCO','Córdoba','Córdoba','Miguel Sancho',15000,null,null,['#7CC0EA','#FFFFFF'],59),
+ C('mitre','Mitre (SdE)','MIT','Santiago del Estero','Santiago del Estero','José y Antonio Castiglione',10500,null,null,['#F6C500','#0A0A0A'],59),
+ C('central-norte','Central Norte','CNO','Salta','Salta','Padre Ernesto Martearena',20408,null,null,['#0A0A0A','#FFFFFF'],58),
+ C('all-boys','All Boys','ALL','Floresta, CABA','Ciudad de Buenos Aires','Islas Malvinas',12199,null,null,['#FFFFFF','#0A0A0A'],60),
+ C('aldosivi','Aldosivi','ALD','Mar del Plata','Buenos Aires','José María Minella',35180,null,'El Tiburón',['#00843D','#F6C500'],66),
+ C('estudiantes-rc','Estudiantes (Río Cuarto)','ERC','Río Cuarto','Córdoba','Ciudad de Río Cuarto Antonio Candini',12000,null,null,['#7CC0EA','#FFFFFF'],65)
+];
+const PN_B = [
+ C('tristan-suarez','Tristán Suárez','TSU','Tristán Suárez','Buenos Aires','20 de Octubre',15000,null,null,null,64),
+ C('temperley','Temperley','TEM','Temperley','Buenos Aires','Alfredo Beranger',13000,null,null,['#7CC0EA','#FFFFFF'],63),
+ C('atlanta','Atlanta','ATL','Villa Crespo, CABA','Ciudad de Buenos Aires','Don León Kolbowski',14000,null,null,['#F6C500','#1B3A8C'],63),
+ C('gimnasia-j','Gimnasia y Esgrima (Jujuy)','GEJ','San Salvador de Jujuy','Jujuy','23 de Agosto',23200,null,null,['#FFFFFF','#1B3A8C'],61),
+ C('midland','Ferrocarril Midland','MID','Libertad, Merlo','Buenos Aires','Ciudad de Libertad',9000,null,null,null,58),
+ C('gimnasia-tiro','Gimnasia y Tiro','GYT','Salta','Salta','Gigante del Norte',24300,null,null,null,59),
+ C('maipu','Deportivo Maipú','DMA','Maipú','Mendoza','Omar Higinio Sperdutti',8000,null,null,null,61),
+ C('colegiales','Colegiales','CLG','Florida Oeste','Buenos Aires','Libertarios Unidos',6500,null,null,null,58),
+ C('san-martin-sj','San Martín (San Juan)','SMJ','San Juan','San Juan','Ingeniero Hilario Sánchez',26500,null,null,['#00843D','#0A0A0A'],63),
+ C('san-martin-t','San Martín (Tucumán)','SMT','San Miguel de Tucumán','Tucumán','La Ciudadela',30250,null,null,['#D50A1E','#FFFFFF'],65),
+ C('rafaela','Atlético de Rafaela','RAF','Rafaela','Santa Fe','Nuevo Monumental',16000,null,null,['#7CC0EA','#FFFFFF'],60),
+ C('almagro','Almagro','ALG','José Ingenieros','Buenos Aires','Tres de Febrero',12500,null,null,null,59),
+ C('agropecuario','Agropecuario Argentino','AGR','Carlos Casares','Buenos Aires','Ofelia Rosenzuaig',8000,null,null,null,59),
+ C('quilmes','Quilmes','QUI','Quilmes','Buenos Aires','Centenario',35200,null,null,['#FFFFFF','#1B3A8C'],61),
+ C('patronato','Patronato','PAT','Paraná','Entre Ríos','Presbítero Bartolomé Grella',22000,null,null,['#D50A1E','#0A0A0A'],60),
+ C('chacarita','Chacarita Juniors','CHA','Villa Maipú, San Martín','Buenos Aires','Chacarita Juniors',19000,null,null,['#D50A1E','#0A0A0A'],59),
+ C('san-martin-f','San Martín (Formosa)','SMF','Formosa','Formosa','17 de Octubre',null,null,'Campeón Federal A 2026',null,58),
+ C('asc-bmetro','Ascendido de la Primera B','APB','A definir','','A definir',null,null,'A definir',null,57,{ph:1})
+];
+
+/* Federal A: base 2026 sin el ascendido (San Martín de Formosa) y los 4 descendidos
+   (Tucumán Central, Santamarina, Sarmiento de Resistencia, Sol de Mayo), con Güemes (descendido de la Primera Nacional). */
+const SIG = n => { const w=n.replace(/\(.*\)/,'').normalize('NFD').replace(/[\u0300-\u036f.]/g,'').split(/\s+/).filter(x=>x&&!/^(de|del|la|el|y|los|las)$/i.test(x));
+  return (w.length>1 ? w.slice(0,3).map(x=>x[0]).join('') : w[0].slice(0,3)).toUpperCase(); };
+const F = (id,n,ci,e,r,col) => C(id,n,SIG(n),ci,'',e,null,null,null,col||null,r||54);
+const FED = {
+ '1':[F('9-julio','9 de Julio (Rafaela)','Rafaela','Germán Solterman',55),F('escobar','Atlético Escobar','Ingeniero Maschwitz','Armenia',53),
+      F('def-ramallo','Defensores de Belgrano (Villa Ramallo)','Villa Ramallo','Salomón Boeseldín',55),F('douglas','Douglas Haig','Pergamino','Miguel Morales',55),
+      F('linqueno','El Linqueño','Lincoln','Leonardo Costa',53),F('gim-chivilcoy','Gimnasia y Esgrima (Chivilcoy)','Chivilcoy','José María Paz',54),
+      F('gim-cdu','Gimnasia y Esgrima (C. del Uruguay)','Concepción del Uruguay','Manuel y Ramón Núñez',54),F('ind-chivilcoy','Independiente (Chivilcoy)','Chivilcoy','Raúl Orlando Lungarzo',53),
+      F('sp-belgrano','Sportivo Belgrano','San Francisco','Oscar Boero',55),F('las-parejas','Sportivo Las Parejas','Las Parejas','Fortaleza del Lobo',54)],
+ '2':[F('mitre-posadas','Bartolomé Mitre (Posadas)','Posadas','Ernesto «Tito» Cucchiaroni',53),F('boca-unidos','Boca Unidos','Corrientes','José Antonio Romero Feris',55),
+      F('vilelas','Defensores de Vilelas','Puerto Vilelas','Estadio Vilelas',52),F('juv-antoniana','Juventud Antoniana','Salta','Fray Honorato Pistoia',55),
+      F('sarmiento-banda','Sarmiento (La Banda)','La Banda','Ciudad de La Banda',53),F('sol-america','Sol de América (Formosa)','Formosa','Sol de América',52),
+      C('guemes','Güemes (SdE)','GUE','Santiago del Estero','Santiago del Estero','Arturo Miranda',15000,null,null,null,57),
+      F('reg-1','Ascendido del Regional (1)','A definir','A definir',50),F('reg-2','Ascendido del Regional (2)','A definir','A definir',50)],
+ '3':[F('arg-monte-maiz','Argentino (Monte Maíz)','Monte Maíz','Modesto Marrone',54),F('atenas','Atenas (Río Cuarto)','Río Cuarto','9 de Julio',53),
+      F('cipolletti','Cipolletti','Cipolletti','La Visera de Cemento',55),F('costa-brava','Costa Brava','General Pico','Nuevo Pacaembú',53),
+      F('rincon','Deportivo Rincón','Rincón de los Sauces','Elías Moisés Gómez',52),F('fadep','FADEP','Russell, Maipú','Predio Social y Deportivo FADEP',53),
+      F('huracan-lh','Huracán Las Heras','Las Heras','General San Martín',55),F('juv-unida','Juventud Unida Universitario','San Luis','Mario Diez',54),
+      F('ac-san-martin','A. C. San Martín (Mendoza)','San Martín, Mendoza','Libertador General San Martín',55)],
+ '4':[F('alvarado','Alvarado','Mar del Plata','José María Minella',55),F('circulo','Círculo Deportivo','Cte. Nicanor Otamendi','Guillermo Trama',52),
+      F('germinal','Germinal','Rawson','El Fortín',53),F('guillermo-brown','Guillermo Brown','Puerto Madryn','Raúl Conti',54),
+      F('kimberley','Kimberley','Mar del Plata','José Alberto Valle',53),F('olimpo','Olimpo','Bahía Blanca','Roberto Natalio Carminatti',56),
+      F('villa-mitre','Villa Mitre','Bahía Blanca','El Fortín',55),F('reg-3','Ascendido del Regional (3)','A definir','A definir',50),
+      F('reg-4','Ascendido del Regional (4)','A definir','A definir',50)]
+};
+FED['2'].forEach(t=>{ if(t.id.startsWith('reg-')) t.ph=1; }); FED['4'].forEach(t=>{ if(t.id.startsWith('reg-')) t.ph=1; });
+
+const CLASICOS_LPF = [['boca','river'],['racing','independiente'],['newells','central'],['estudiantes','gimnasia-lp'],
+ ['san-lorenzo','huracan'],['belgrano','talleres'],['banfield','lanus'],['ind-rivadavia','gimnasia-m'],['argentinos','platense'],
+ ['atl-tucuman','central-cordoba'],['barracas','riestra'],['defensa','sarmiento'],['instituto','union'],['tigre','velez'],
+ ['asc-final','asc-reducido']];
+
+window.TABLON_DATA = {
+  temporada: 2027,
+  comps: {
+    LPF: { id:'LPF', nombre:'Liga Profesional', corto:'Primera', zonas:{ U: LPF }, inicio:'2027-01-24',
+      formato:'30 equipos, todos contra todos en 30 fechas (29 + una fecha de clásicos). Apertura: fechas 1 a 15. Clausura: fechas 16 a 30. Los 16 mejores de cada torneo juegan playoffs a partido único. El 1.º de la Tabla Anual es Campeón de Liga. Dos descensos: uno por promedios y otro por Tabla Anual.',
+      clasicos: CLASICOS_LPF, fechaClasicos: 23 },
+    PN: { id:'PN', nombre:'Primera Nacional', corto:'Nacional', zonas:{ A: PN_A, B: PN_B }, inicio:'2027-02-13',
+      formato:'36 equipos en dos zonas de 18, ida y vuelta (34 fechas) más 2 fechas interzonales. Los ganadores de cada zona juegan la final por el 1.er ascenso. Del 2.º al 8.º de cada zona, más el perdedor de la final, juegan el Reducido por el 2.º ascenso.',
+      interzonales:[7,26] },
+    FA: { id:'FA', nombre:'Federal A', corto:'Federal A', zonas: FED, inicio:'2027-03-21',
+      formato:'Tercera categoría del interior. Primera fase por zonas regionales, ida y vuelta, y después fases eliminatorias y reválida. Otorga 2 ascensos a la Primera Nacional y tiene 4 descensos al Regional Amateur. El formato 2027 lo define el Consejo Federal.' }
+  },
+  notaProvisoria: 'Equipos y fixture PROVISORIOS. El fixture oficial 2027 se sortea en diciembre de 2026. Los ascensos y descensos de 2026 todavía se están definiendo.'
+};
+})();

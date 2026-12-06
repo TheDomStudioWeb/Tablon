@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function esAdmin() { return request.auth != null && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+
+    // Datos del torneo: los ve todo el mundo, los carga solo el administrador
+    match /resultados/{c} { allow read: if true; allow write: if esAdmin(); }
+    match /fixtures/{c}   { allow read: if true; allow write: if esAdmin(); }
+    match /escudos/{c}    { allow read: if true; allow write: if esAdmin(); }
+    match /promedios/{c}  { allow read: if true; allow write: if esAdmin(); }
+
+    match /admins/{uid} { allow get: if request.auth != null && request.auth.uid == uid; }
+
+    // Prode y perfil de cada usuario: solo su dueño
+    match /prode/{uid}    { allow read, write: if request.auth != null && request.auth.uid == uid; }
+    match /usuarios/{uid} { allow read: if request.auth != null && request.auth.uid == uid;
+                            allow write: if request.auth != null && request.auth.uid == uid
+                              && !('premium' in request.resource.data.diff(resource.data).affectedKeys()); }
+
+    // Grupos de Prode entre amigos: los lee cualquier usuario logueado, los crea/edita su dueño
+    match /grupos/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.dueno == request.auth.uid;
+      allow update, delete: if request.auth != null && resource.data.dueno == request.auth.uid;
+    }
+  }
+}
