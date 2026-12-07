@@ -68,6 +68,7 @@ export function normalizarPartido(apiFx, eventos, homeApiId) {
     if (x.type === 'Goal' && x.detail !== 'Missed Penalty') ev.push({ t: 'g', q, m, j });
     else if (x.type === 'Card' && x.detail === 'Yellow Card') ev.push({ t: 'y', q, m, j });
     else if (x.type === 'Card' && x.detail === 'Red Card') ev.push({ t: 'r', q, m, j });
+    else if (x.type === 'subst') { const o = { t: 'c', q, m, j }; if (x.assist && x.assist.name) o.js = x.assist.name; ev.push(o); } // en API-Football: player = entra, assist = sale
   });
   ev.sort((a, b) => (a.m == null ? 999 : a.m) - (b.m == null ? 999 : b.m));
   if (ev.length) r.ev = ev;

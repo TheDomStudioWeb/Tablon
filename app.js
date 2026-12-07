@@ -77,6 +77,7 @@ const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/
   telefono:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>', clasico:'<path d="M5 19l14-14M5 5l14 14"/><circle cx="12" cy="12" r="9"/>',
   bandera:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', reloj:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2.5h6"/>', prueba:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
   balon:'<circle cx="12" cy="12" r="9"/><path d="M12 7.2l4.3 3.1-1.6 5h-5.4l-1.6-5z"/><path d="M12 7.2V4.5M8.7 15.3l-2.4 1.6M15.3 15.3l2.4 1.6"/>',
+  cambio:'<path d="M7 7h11l-3-3M7 7l3 3M17 17H6l3 3M17 17l-3-3"/>',
   check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
 const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
 /* ===== Piezas ===== */
@@ -251,8 +252,10 @@ V.tablas = () => {
 function lineaEventos(p, r) {
   if (!r || !Array.isArray(r.ev) || !r.ev.length) return '';
   const H = club(p.h), A = club(p.a);
-  const nombre = e => esc(e.j || (e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : 'Roja'));
-  const marca = e => e.t === 'g' ? ic('balon', 18) : `<span class="tarj ${e.t === 'y' ? 'am' : 'ro'}" title="${e.t === 'y' ? 'Amarilla' : 'Roja'}"></span>`;
+  const nombre = e => e.t === 'c'
+    ? `${esc(e.j || 'Entra')}${e.js ? ' <span class="evsale">por ' + esc(e.js) + '</span>' : ''}`
+    : esc(e.j || (e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : 'Roja'));
+  const marca = e => e.t === 'g' ? ic('balon', 18) : e.t === 'c' ? ic('cambio', 18) : `<span class="tarj ${e.t === 'y' ? 'am' : 'ro'}" title="${e.t === 'y' ? 'Amarilla' : 'Roja'}"></span>`;
   const min = e => e.m != null ? `<span class="evm">${e.m}'</span>` : '';
   const filas = r.ev.map(e => e.q === 'l'
     ? `<div class="evrow"><div class="evc l">${min(e)}${marca(e)}<span>${nombre(e)}</span></div><div></div></div>`
@@ -292,15 +295,16 @@ function stepperProde(p) {
 }
 function adminPartido(c, p) {
   const r = (S.res[c] || {})[p.id] || {}, H = club(p.h), A = club(p.a), ev = Array.isArray(r.ev) ? r.ev : [];
-  const tipo = e => e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : 'Roja';
-  const lista = ev.length ? `<div class="evadm">${ev.map((e, i) => `<div class="row" style="justify-content:space-between;gap:8px"><span class="small">${e.m != null ? e.m + "' " : ''}${tipo(e)} · ${esc(e.q === 'l' ? H.c : A.c)}${e.j ? ' · ' + esc(e.j) : ''}</span><button class="btn ghost sm" data-act="admEvDel" data-c="${c}" data-id="${p.id}" data-i="${i}" aria-label="Borrar evento">✕</button></div>`).join('')}</div>` : '<p class="tiny muted">Sin eventos cargados.</p>';
+  const tipo = e => e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : e.t === 'r' ? 'Roja' : 'Cambio';
+  const detalle = e => e.t === 'c' ? (e.j ? ' · entra ' + esc(e.j) : '') + (e.js ? ', sale ' + esc(e.js) : '') : (e.j ? ' · ' + esc(e.j) : '');
+  const lista = ev.length ? `<div class="evadm">${ev.map((e, i) => `<div class="row" style="justify-content:space-between;gap:8px"><span class="small">${e.m != null ? e.m + "' " : ''}${tipo(e)} · ${esc(e.q === 'l' ? H.c : A.c)}${detalle(e)}</span><button class="btn ghost sm" data-act="admEvDel" data-c="${c}" data-id="${p.id}" data-i="${i}" aria-label="Borrar evento">✕</button></div>`).join('')}</div>` : '<p class="tiny muted">Sin eventos cargados.</p>';
   return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(H.c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(A.c)}" inputmode="numeric"></div>
   <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
   <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div>
   <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0 0 8px">Minuto a minuto</h3>${lista}
-    <div class="row wrapf" style="margin-top:10px;gap:6px"><select id="evT">${sel([['g','Gol'],['y','Amarilla'],['r','Roja']], 'g')}</select><select id="evQ">${sel([['l', H.c], ['v', A.c]], 'l')}</select><input type="number" min="0" max="130" id="evM" placeholder="min." inputmode="numeric" style="max-width:76px"><input type="text" id="evJ" placeholder="Jugador" style="flex:1;min-width:120px"></div>
+    <div class="row wrapf" style="margin-top:10px;gap:6px"><select id="evT">${sel([['g','Gol'],['y','Amarilla'],['r','Roja'],['c','Cambio']], 'g')}</select><select id="evQ">${sel([['l', H.c], ['v', A.c]], 'l')}</select><input type="number" min="0" max="130" id="evM" placeholder="min." inputmode="numeric" style="max-width:76px"><input type="text" id="evJ" placeholder="Jugador (o quién entra)" style="flex:1;min-width:120px"><input type="text" id="evJ2" placeholder="Sale (solo en cambios)" style="flex:1;min-width:120px"></div>
     <button class="btn sm block" style="margin-top:8px" data-act="admEv" data-c="${c}" data-id="${p.id}">+ Agregar evento</button>
-    <p class="tiny muted" style="margin-top:6px">Un gol con jugador suma a la tabla de goleadores y actualiza el marcador solo.</p></div></div>`;
+    <p class="tiny muted" style="margin-top:6px">Un gol con jugador suma a la tabla de goleadores y actualiza el marcador solo. En un cambio, "Jugador" es quién entra y "Sale" quién sale.</p></div></div>`;
 }
 
 V.prode = () => {
@@ -686,8 +690,9 @@ document.addEventListener('click', async e => {
           const pp = $('#aP'); if (pp && pp.value) r.p = pp.value; else delete r.p;
           const mm = $('#aMin'); if (mm && mm.value !== '') r.min = +mm.value; else delete r.min;
           await S.guardarResultados(d.c, { [d.id]: r }); toast('Resultado guardado'); return render(); }
-        case 'admEv': { const r = { ...((S.res[d.c] || {})[d.id] || {}) }, t = $('#evT').value, q = $('#evQ').value, m = $('#evM').value, j = $('#evJ').value.trim();
-          r.ev = (Array.isArray(r.ev) ? r.ev.slice() : []); r.ev.push({ t, q, m: m === '' ? null : +m, j });
+        case 'admEv': { const r = { ...((S.res[d.c] || {})[d.id] || {}) }, t = $('#evT').value, q = $('#evQ').value, m = $('#evM').value, j = $('#evJ').value.trim(), j2 = ($('#evJ2') ? $('#evJ2').value.trim() : '');
+          const nuevo = { t, q, m: m === '' ? null : +m, j }; if (t === 'c' && j2) nuevo.js = j2;
+          r.ev = (Array.isArray(r.ev) ? r.ev.slice() : []); r.ev.push(nuevo);
           r.ev.sort((a, b) => (a.m == null ? 999 : a.m) - (b.m == null ? 999 : b.m));
           if (t === 'g') { r.l = +r.l || 0; r.v = +r.v || 0; if (q === 'l') r.l++; else r.v++; }
           if (!r.e) r.e = 'J';
