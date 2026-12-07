@@ -1,0 +1,24 @@
+name = "tablon-vivo"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+# Cuándo se despierta el worker. Por defecto, cada 15 minutos entre las 15:00 y la
+# medianoche de Argentina (18:00–03:00 UTC), que es la franja típica de partidos.
+# En los días SIN fecha programada no gasta ningún pedido de la API (lo chequea
+# antes en el fixture). Para un seguimiento más fino, poné "*/5 ..." (gasta más cuota).
+[triggers]
+crons = ["*/15 18-23,0-2 * * *"]
+
+# Variables NO secretas (se pueden editar acá):
+[vars]
+SEASON = "2027"
+# IDs de liga en API-Football (ver README para confirmarlos antes de arrancar la temporada):
+LEAGUE_LPF = "128"   # Liga Profesional (Primera División)
+LEAGUE_PN = "129"    # Primera Nacional
+
+# Los SECRETOS no van acá. Se cargan una vez con "wrangler secret put":
+#   API_FOOTBALL_KEY   clave de api-football.com (plan free)
+#   FB_PROJECT_ID      id del proyecto de Firebase (ej. tablon-app)
+#   SA_CLIENT_EMAIL    client_email de la cuenta de servicio de Google
+#   SA_PRIVATE_KEY     private_key de la cuenta de servicio (con los \n tal cual)
+#   TEST_TOKEN         una palabra cualquiera, para la prueba manual por URL
