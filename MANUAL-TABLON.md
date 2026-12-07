@@ -16,9 +16,17 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - El panel de administración (cargar resultados, escudos, promedios) solo aparece en el teléfono de Daniel: se habilita abriendo una vez la app con `?admin=tablon` al final de la dirección.
 - Los equipos y el fixture son provisorios hasta el sorteo oficial de la LPF (el de 2026 fue el 10 de diciembre de 2025).
 
+## Seguimiento en vivo y minuto a minuto
+En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ahí carga, además del marcador y el estado (Final / En juego / Suspendido), el minuto actual y los eventos del partido: goles (con el minuto y el autor), tarjetas amarillas y rojas. Cada evento indica el equipo (local o visitante). Al agregar un gol, el marcador sube solo; al borrarlo, baja. El hincha ve el partido con el cartel ● EN VIVO y el minuto, y una línea de tiempo con los goles (ícono de pelota) y las tarjetas (rectángulo amarillo o rojo), cada uno con su autor y minuto, del lado del equipo que corresponde. Todo se carga a mano; no depende de ninguna fuente externa.
+
+## Goleadores
+La pestaña «Goleadores» (arriba de Tablas, en cada torneo) arma sola la tabla de artilleros con los goles que el administrador fue cargando en el minuto a minuto, siempre que el gol tenga nombre de autor. Ordena por cantidad de goles y muestra el club de cada jugador. Un gol cargado sin autor cuenta en el marcador pero no aparece acá.
+
 ## Preguntas frecuentes
 - «¿Cómo cargo mi Prode?» → En Prode, tocá el «?» de cada equipo y elegí cuántos goles hace.
 - «¿Por qué la tabla está toda en cero?» → Todavía no se jugó la primera fecha. Tocá «¿Y si se juega todo?» para ver una proyección.
 - «¿Dónde cargo los resultados?» → Panel de administración, solo en el teléfono de Daniel.
+- «¿Cómo sigo un partido en vivo?» → El administrador abre el partido y, en «Minuto a minuto», va cargando el minuto, los goles (con autor) y las tarjetas; el hincha lo ve actualizarse.
+- «¿De dónde salen los goleadores?» → De los goles con autor cargados en el minuto a minuto. Si cargás el gol sin nombre, no suma a goleadores.
 
 **Dirección de arte usada (06/12/2026):** «Pizarra con camiseta», mezcla de las direcciones B y C. Concepto: el pizarrón del DT (fondo verde pizarra, trazos y anotaciones en tiza) que se pone la camiseta de tu club. Estructura: en Inicio, arriba la «camiseta» de tu club (franja con sus colores, fecha en números grandes tipo dorsal, cuenta regresiva y accesos); sin club elegido, una media cancha dibujada en tiza invita a elegirlo. Debajo, dos atajos (Prode y Modo DT), la fecha, la tabla y enlaces en lista. Gesto: la app se tiñe con los colores del club elegido (la camiseta del Inicio y la muesca de la barra de abajo). Tipos: Anton (números y títulos), Archivo (texto), Kalam (anotaciones a mano). Acciones en tiza amarilla. Sin emojis: íconos de línea. Descartadas: negro + dorado con Cinzel (versión inicial) y «Tablero de cancha» (dirección A).

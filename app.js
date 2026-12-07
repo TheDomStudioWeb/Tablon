@@ -76,6 +76,7 @@ const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/
   lista:'<path d="M9 6h12M9 12h12M9 18h12"/><path d="M4 6h.5M4 12h.5M4 18h.5"/>', calendario:'<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   telefono:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>', clasico:'<path d="M5 19l14-14M5 5l14 14"/><circle cx="12" cy="12" r="9"/>',
   bandera:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>', reloj:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2.5h6"/>', prueba:'<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
+  balon:'<circle cx="12" cy="12" r="9"/><path d="M12 7.2l4.3 3.1-1.6 5h-5.4l-1.6-5z"/><path d="M12 7.2V4.5M8.7 15.3l-2.4 1.6M15.3 15.3l2.4 1.6"/>',
   check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
 const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
 /* ===== Piezas ===== */
@@ -86,7 +87,7 @@ function badge(t, cls = '') { if (!t) return '';
   return `<div class="badge ${cls}" style="${st}" aria-hidden="true"><span>${esc(t.c)}</span></div>`; }
 function filaPartido(p, c, opt = {}) {
   const H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id];
-  const mid = r && r.l != null ? `<div class="score">${r.l} - ${r.v}</div>${r.e === 'J' ? '<div class="vivo">● EN VIVO</div>' : r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : r.p ? `<div class="tiny muted">pen. ${r.p === 'l' ? H.c : A.c}</div>` : ''}`
+  const mid = r && r.l != null ? `<div class="score">${r.l} - ${r.v}</div>${r.e === 'J' ? `<div class="vivo">● EN VIVO${r.min != null ? " " + r.min + "'" : ''}</div>` : r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : r.p ? `<div class="tiny muted">pen. ${r.p === 'l' ? H.c : A.c}</div>` : ''}`
     : r && r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : `<div class="vs">VS</div><div class="tiny muted">${esc(p.t || '')}</div>`;
   const z = opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
   return `<div class="pt" data-go="partido/${esc(p.id)}"><div class="eq${H.ph ? ' tbd' : ''}">${badge(H)}<b>${esc(corto(H))}</b></div><div class="mid">${mid}</div><div class="eq v${A.ph ? ' tbd' : ''}">${badge(A)}<b>${esc(corto(A))}</b></div>
@@ -214,10 +215,16 @@ function proyeccion(c) {
 V.tablas = () => {
   const c = P.comp, comp = compE(c), fx = fixture(c), R = P.proy ? proyeccion(c) : (S.res[c] || {});
   const zonas = Object.keys(comp.zonas);
-  const opciones = c === 'LPF' ? [['AP','Apertura'],['CL','Clausura'],['AN','Tabla Anual'],['PR','Promedios']] : c === 'PN' ? zonas.map(z => [z, 'Zona ' + z]).concat([['ASC','Ascensos']]) : zonas.map(z => [z, 'Zona ' + z]);
+  const opciones = (c === 'LPF' ? [['AP','Apertura'],['CL','Clausura'],['AN','Tabla Anual'],['PR','Promedios']] : c === 'PN' ? zonas.map(z => [z, 'Zona ' + z]).concat([['ASC','Ascensos']]) : zonas.map(z => [z, 'Zona ' + z])).concat([['GOL','Goleadores']]);
   let v = P.tabla['tb' + c]; if (!opciones.some(o => o[0] === v)) v = opciones[0][0];
   let cuerpo = '';
-  if (c === 'LPF' && v === 'PR') {
+  if (v === 'GOL') {
+    const rows = M.goleadores(fx, R);
+    cuerpo = !rows.length
+      ? `<div class="card"><h3>Goleadores</h3><p class="small muted">Todavía no hay goles con autor cargados. El administrador los va cargando en cada partido, en «Minuto a minuto».</p></div>`
+      : `<div class="card"><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Jugador</th><th style="text-align:left">Club</th><th>Goles</th></tr></thead><tbody>${rows.map((x, i) => `<tr data-go="club/${x.cid}"><td><span class="pos">${i + 1}</span></td><td class="n"><span>${esc(x.j)}</span></td><td class="n"><div>${badge(club(x.cid))}<span>${esc(club(x.cid).c)}</span></div></td><td class="pts">${x.g}</td></tr>`).join('')}</tbody></table></div>
+       <p class="small muted">Se arma con los goles que el administrador carga en el minuto a minuto de cada partido.</p>`;
+  } else if (c === 'LPF' && v === 'PR') {
     const base = S.promedios.LPF, rows = M.promedios(equiposDe('LPF'), base, tablaLPF('AN', R));
     cuerpo = !base ? `<div class="card"><h3>Tabla de promedios</h3><p class="small muted">Todavía no está cargada la base de las temporadas anteriores. ${S.admin ? 'Cargala desde el Panel de administración (sección «Promedios»).' : 'Aparece cuando el administrador la cargue.'}</p></div>` :
     `<div class="card"><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PTS</th><th>PJ</th><th>PROM</th></tr></thead><tbody>${rows.map((x, i) => { const t = club(x.id);
@@ -238,8 +245,20 @@ V.tablas = () => {
   }
   return `<div class="chips">${opciones.map(([k, t]) => `<button class="chip ${k === v ? 'on' : ''}" data-act="vista" data-k="tb${c}" data-v="${k}">${t}</button>`).join('')}</div>
   <div class="row" style="justify-content:space-between;margin:4px 0 6px"><span class="small muted">${P.proy ? '<span class="tag cy">PROYECCIÓN</span> resultados simulados de lo que falta' : 'Resultados reales cargados'}</span>
-  <button class="btn sm ${P.proy ? 'fill' : ''}" data-act="proy">${P.proy ? 'Ver la real' : '¿Y si se juega todo?'}</button></div>${sinJugar(c) && !P.proy && v !== 'PR' && v !== 'ASC' ? `<div class="aviso">${ic('reloj')}<div>Todavía no se jugó ninguna fecha: la tabla arranca con la Fecha 1${D.comps[c].inicio ? ' (' + fmtF(D.comps[c].inicio) + ')' : ''}. Mientras tanto, tocá «¿Y si se juega todo?» para ver cómo podría terminar.</div></div>` : ''}${cuerpo}`;
+  <button class="btn sm ${P.proy ? 'fill' : ''}" data-act="proy">${P.proy ? 'Ver la real' : '¿Y si se juega todo?'}</button></div>${sinJugar(c) && !P.proy && v !== 'PR' && v !== 'ASC' && v !== 'GOL' ? `<div class="aviso">${ic('reloj')}<div>Todavía no se jugó ninguna fecha: la tabla arranca con la Fecha 1${D.comps[c].inicio ? ' (' + fmtF(D.comps[c].inicio) + ')' : ''}. Mientras tanto, tocá «¿Y si se juega todo?» para ver cómo podría terminar.</div></div>` : ''}${cuerpo}`;
 };
+
+function lineaEventos(p, r) {
+  if (!r || !Array.isArray(r.ev) || !r.ev.length) return '';
+  const H = club(p.h), A = club(p.a);
+  const nombre = e => esc(e.j || (e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : 'Roja'));
+  const marca = e => e.t === 'g' ? ic('balon', 18) : `<span class="tarj ${e.t === 'y' ? 'am' : 'ro'}" title="${e.t === 'y' ? 'Amarilla' : 'Roja'}"></span>`;
+  const min = e => e.m != null ? `<span class="evm">${e.m}'</span>` : '';
+  const filas = r.ev.map(e => e.q === 'l'
+    ? `<div class="evrow"><div class="evc l">${min(e)}${marca(e)}<span>${nombre(e)}</span></div><div></div></div>`
+    : `<div class="evrow"><div></div><div class="evc v"><span>${nombre(e)}</span>${marca(e)}${min(e)}</div></div>`).join('');
+  return `<div class="card"><h3>Minuto a minuto</h3><div class="eventos"><div class="evcab"><span>${esc(H.c)}</span><span>${esc(A.c)}</span></div>${filas}</div></div>`;
+}
 
 V.partido = id => {
   const hit = buscarPartido(id); if (!hit) return '<div class="empty">No encontré ese partido.</div>';
@@ -253,8 +272,9 @@ V.partido = id => {
   <div class="hero"><div class="kick c">${esc(comp.nombre)} · ${hit.po ? 'Playoffs' : 'Fecha ' + f.n}${esClasico(p) && c === 'LPF' ? ' · CLÁSICO' : ''}</div>
     <div class="marcador" style="margin-top:14px"><div data-go="club/${H.id}">${badge(H, 'lg')}<div class="nm">${esc(H.n)}</div></div>
       <div>${r && r.l != null ? `<div class="g">${r.l} - ${r.v}</div>` : '<div class="cz" style="font-size:22px;color:var(--mu)">VS</div>'}
-      <div class="tiny muted b" style="margin-top:6px">${!r ? (f ? fmtF(f.d) + (p.t ? ' · ' + esc(p.t) : '') : 'A confirmar') : r.e === 'J' ? '<span class="vivo">● EN VIVO</span>' : r.e === 'S' ? 'SUSPENDIDO' : 'FINAL'}${r && r.p ? ' · ganó por penales ' + esc(r.p === 'l' ? H.n : A.n) : ''}</div></div>
+      <div class="tiny muted b" style="margin-top:6px">${!r ? (f ? fmtF(f.d) + (p.t ? ' · ' + esc(p.t) : '') : 'A confirmar') : r.e === 'J' ? `<span class="vivo">● EN VIVO${r.min != null ? " " + r.min + "'" : ''}</span>` : r.e === 'S' ? 'SUSPENDIDO' : 'FINAL'}${r && r.p ? ' · ganó por penales ' + esc(r.p === 'l' ? H.n : A.n) : ''}</div></div>
       <div data-go="club/${A.id}">${badge(A, 'lg')}<div class="nm">${esc(A.n)}</div></div></div></div>
+  ${lineaEventos(p, r)}
   ${!S.fxOf[c] ? '<div class="aviso">' + ic('alerta') + '<div>Cruce y fecha provisorios hasta el sorteo oficial.</div></div>' : ''}
   <div class="card"><h3>La cancha</h3><div class="b">${esc(est || 'A definir')}</div><div class="small muted">${esc(ciudad)}${H.pr ? ', ' + esc(H.pr) : ''}${H.cap && !p.s ? ' · capacidad ' + fmtN(H.cap) : ''}</div>
     <div class="row wrapf" style="margin-top:10px">${est && est !== 'A definir' ? `<a class="btn sm ghost" href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}${f && !r ? `<a class="btn sm ghost" href="${linkAgenda(p, f)}" target="_blank" rel="noopener">${ic('calendario', 18)} Agendar</a>` : ''}</div></div>
@@ -271,10 +291,16 @@ function stepperProde(p) {
   return `<div class="row" style="justify-content:space-between">${st(0)}<span class="muted small">${pk ? (pk[0] > pk[1] ? 'Gana ' + esc(club(p.h).c) : pk[0] < pk[1] ? 'Gana ' + esc(club(p.a).c) : 'Empate') : 'Sin pronóstico'}</span>${st(1)}</div>`;
 }
 function adminPartido(c, p) {
-  const r = (S.res[c] || {})[p.id] || {};
-  return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(club(p.h).c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(club(p.a).c)}" inputmode="numeric"></div>
-  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select>${/-(AP|CL)-/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + club(p.h).c],['v','Penales: ' + club(p.a).c]], r.p || '')}</select>` : ''}</div>
-  <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div></div>`;
+  const r = (S.res[c] || {})[p.id] || {}, H = club(p.h), A = club(p.a), ev = Array.isArray(r.ev) ? r.ev : [];
+  const tipo = e => e.t === 'g' ? 'Gol' : e.t === 'y' ? 'Amarilla' : 'Roja';
+  const lista = ev.length ? `<div class="evadm">${ev.map((e, i) => `<div class="row" style="justify-content:space-between;gap:8px"><span class="small">${e.m != null ? e.m + "' " : ''}${tipo(e)} · ${esc(e.q === 'l' ? H.c : A.c)}${e.j ? ' · ' + esc(e.j) : ''}</span><button class="btn ghost sm" data-act="admEvDel" data-c="${c}" data-id="${p.id}" data-i="${i}" aria-label="Borrar evento">✕</button></div>`).join('')}</div>` : '<p class="tiny muted">Sin eventos cargados.</p>';
+  return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(H.c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(A.c)}" inputmode="numeric"></div>
+  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
+  <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div>
+  <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0 0 8px">Minuto a minuto</h3>${lista}
+    <div class="row wrapf" style="margin-top:10px;gap:6px"><select id="evT">${sel([['g','Gol'],['y','Amarilla'],['r','Roja']], 'g')}</select><select id="evQ">${sel([['l', H.c], ['v', A.c]], 'l')}</select><input type="number" min="0" max="130" id="evM" placeholder="min." inputmode="numeric" style="max-width:76px"><input type="text" id="evJ" placeholder="Jugador" style="flex:1;min-width:120px"></div>
+    <button class="btn sm block" style="margin-top:8px" data-act="admEv" data-c="${c}" data-id="${p.id}">+ Agregar evento</button>
+    <p class="tiny muted" style="margin-top:6px">Un gol con jugador suma a la tabla de goleadores y actualiza el marcador solo.</p></div></div>`;
 }
 
 V.prode = () => {
@@ -656,8 +682,20 @@ document.addEventListener('click', async e => {
           P.live = null; return go('campania'); }
         /* Admin */
         case 'admGuardar': { const l = $('#aL').value, v = $('#aV').value; if (l === '' || v === '') return toast('Completá los dos goles');
-          const r = { l: +l, v: +v, e: $('#aE').value }; const pp = $('#aP'); if (pp && pp.value) r.p = pp.value;
+          const prev = (S.res[d.c] || {})[d.id] || {}, r = { ...prev, l: +l, v: +v, e: $('#aE').value };
+          const pp = $('#aP'); if (pp && pp.value) r.p = pp.value; else delete r.p;
+          const mm = $('#aMin'); if (mm && mm.value !== '') r.min = +mm.value; else delete r.min;
           await S.guardarResultados(d.c, { [d.id]: r }); toast('Resultado guardado'); return render(); }
+        case 'admEv': { const r = { ...((S.res[d.c] || {})[d.id] || {}) }, t = $('#evT').value, q = $('#evQ').value, m = $('#evM').value, j = $('#evJ').value.trim();
+          r.ev = (Array.isArray(r.ev) ? r.ev.slice() : []); r.ev.push({ t, q, m: m === '' ? null : +m, j });
+          r.ev.sort((a, b) => (a.m == null ? 999 : a.m) - (b.m == null ? 999 : b.m));
+          if (t === 'g') { r.l = +r.l || 0; r.v = +r.v || 0; if (q === 'l') r.l++; else r.v++; }
+          if (!r.e) r.e = 'J';
+          await S.guardarResultados(d.c, { [d.id]: r }); toast('Evento agregado'); return render(); }
+        case 'admEvDel': { const r = { ...((S.res[d.c] || {})[d.id] || {}) }, i = +d.i; if (!Array.isArray(r.ev) || !r.ev[i]) return;
+          const e = r.ev[i]; r.ev = r.ev.slice(); r.ev.splice(i, 1);
+          if (e.t === 'g') { if (e.q === 'l') r.l = Math.max(0, (+r.l || 0) - 1); else r.v = Math.max(0, (+r.v || 0) - 1); }
+          await S.guardarResultados(d.c, { [d.id]: r }); return render(); }
         case 'admBorrar': await S.guardarResultados(d.c, { [d.id]: null }); toast('Resultado borrado'); return render();
         case 'admFecha': { const mapa = {}, R = S.res[P.comp] || {};
           document.querySelectorAll('[data-fila]').forEach(fl => { const id = fl.dataset.fila, l = fl.querySelector('[data-k=l]').value, v = fl.querySelector('[data-k=v]').value, es = fl.querySelector('[data-k=e]').value;

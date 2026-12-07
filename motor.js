@@ -221,5 +221,15 @@ M.parseResultados = (txt, buscar) => txt.split(/\n+/).map(l => l.trim()).filter(
   return { linea: l, h, a, l: +m[2], v: +m[3], error: !h || !a ? 'No encontré ' + (!h ? m[1] : m[4]) : null };
 });
 
+/* Goleadores: suma los goles con autor cargados en los eventos de cada partido.
+   El evento guarda el equipo (l/v); el club sale del fixture (p.h / p.a). */
+M.goleadores = (fx, R) => {
+  const acc = {};
+  fx.fechas.forEach(f => f.ps.forEach(p => { const r = R[p.id]; if (!r || !Array.isArray(r.ev)) return;
+    r.ev.forEach(e => { if (e.t !== 'g' || !e.j) return; const cid = e.q === 'l' ? p.h : p.a, nombre = String(e.j).trim();
+      const k = nombre.toLowerCase() + '|' + cid; (acc[k] = acc[k] || { j: nombre, cid, g: 0 }).g++; }); }));
+  return Object.values(acc).sort((a, b) => b.g - a.g || a.j.localeCompare(b.j));
+};
+
 window.MOTOR = M;
 })();
