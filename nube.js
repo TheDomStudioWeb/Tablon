@@ -19,7 +19,7 @@ function local() {
   if (/[?&]admin=tablon\b/.test(location.search)) LS.set('adminLocal', true);
   S.modo = 'local'; S.admin = !!LS.get('adminLocal', false); S.premium = true;
   COMPS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = LS.get('prom.' + c, null); });
-  COPAS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); });
+  COPAS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); S.escudos[c] = LS.get('esc.' + c, {}); });
   S.escudosOn = LS.get('escOn', true);
   S.listo = true;
 }
@@ -41,6 +41,8 @@ if (cfg && cfg.apiKey && window.firebase) {
       S.res[c] = LS.get('cache.res.' + c, {}); S.fxOf[c] = LS.get('cache.fx.' + c, null);
       db.collection('resultados').doc(c).onSnapshot(d => { S.res[c] = (d.exists && d.data().m) || {}; LS.set('cache.res.' + c, S.res[c]); S.emit(); }, e => console.warn('resultados', e.code));
       db.collection('fixtures').doc(c).onSnapshot(d => { S.fxOf[c] = d.exists ? d.data() : null; LS.set('cache.fx.' + c, S.fxOf[c]); S.emit(); }, e => console.warn('fixtures', e.code));
+      S.escudos[c] = LS.get('cache.esc.' + c, {});
+      db.collection('escudos').doc(c).onSnapshot(d => { S.escudos[c] = (d.exists && d.data().m) || {}; LS.set('cache.esc.' + c, S.escudos[c]); S.emit(); }, e => console.warn('escudos', e.code));
     });
     S.escudosOn = LS.get('cache.escOn', true);
     db.collection('escudos').doc('config').onSnapshot(d => { S.escudosOn = !d.exists || d.data().on !== false; LS.set('cache.escOn', S.escudosOn); S.emit(); }, () => {});

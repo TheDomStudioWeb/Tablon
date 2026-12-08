@@ -85,7 +85,9 @@ const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/
   check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
 const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
 /* ===== Piezas ===== */
-const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || '') : '';
+const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || S.escudos.CA?.[id] || '') : '';
+/* Dónde se guarda el escudo de un club: en su liga si está en una; si no (B Metro, C, extranjeros), en la copa */
+const compDeClub = id => COMPS.find(c => equiposDe(c).some(t => t.id === id)) || 'CA';
 function badge(t, cls = '') { if (!t) return '';
   const e = escudo(t.id); if (e) return `<div class="badge esc ${cls}" aria-hidden="true"><img src="${e}" alt=""></div>`;
   const st = t.col ? `background:#111317;color:#fff;border:0;box-shadow:inset 0 0 0 2.5px ${t.col[0]},inset 0 0 0 4.5px ${t.col[1]}` : 'background:#1E2126;color:#A8A49A;border:1.5px dashed #5b5f66';
@@ -598,7 +600,13 @@ function adminCopa() { const of = S.fxOf.CA;
     <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_CA)}">Copiar texto para la IA</button>
     <textarea id="txtCA" rows="6" style="margin-top:8px" placeholder="Boca Juniors - Gimnasia y Esgrima (Chivilcoy)&#10;River Plate - Luján"></textarea>
     <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admCA">Revisar cuadro</button>${of && of.cuadro ? '<button class="btn ghost sm" data-act="admCABorrar">Borrar sorteo</button>' : ''}</div><div id="caOut"></div>
-    <p class="tiny muted" style="margin-top:6px">Los resultados se cargan tocando cada partido. Si empatan, elegí quién ganó por penales: el ganador pasa solo a la ronda siguiente.</p></div>`; }
+    <p class="tiny muted" style="margin-top:6px">Los resultados se cargan tocando cada partido. Si empatan, elegí quién ganó por penales: el ganador pasa solo a la ronda siguiente.</p></div>
+  ${escudosCopa()}`; }
+function escudosCopa() { const ts = idsCopa().flatMap(x => x.ids).map(club).filter(t => !t.ph), con = ts.filter(t => escudo(t.id)).length;
+  return `<div class="card au"><h3>Escudos de la Copa (admin)</h3><p class="small muted">Están los 64 clubes. Los que ya tienen escudo en su liga aparecen con él. Elegí varias imágenes juntas (nombradas como el club, por ejemplo <code>arsenal.png</code>) o tocá un lugar para cargar ese solo. Cada escudo se guarda en la liga del club, así sirve en toda la app.</p>
+    <input type="file" accept="image/*" multiple data-ch="escFiles" data-c="CA" style="margin-top:8px"><div id="escOut"></div>
+    <div class="escgrid">${ts.map(t => { const e = escudo(t.id); return `<label class="escit" title="${esc(t.n)}">${e ? `<img src="${e}" alt="">` : `<span>${esc(t.c)}</span>`}<input type="file" accept="image/*" data-ch="escUno" data-id="${t.id}" data-c="${compDeClub(t.id)}" hidden></label>`; }).join('')}</div>
+    <p class="tiny muted">${con} de ${ts.length} con escudo.</p></div>`; }
 function adminSedeCA(p) { const m = (S.fxOf.CA?.meta || {})[p.id] || {};
   if (!S.fxOf.CA?.cuadro) return '';
   return `<div class="card au"><h3>Fecha y sede (admin)</h3><div class="row wrapf" style="gap:6px"><input type="date" id="mD" value="${esc(m.d || '')}" style="max-width:160px"><input type="time" id="mT" value="${esc(m.t || '')}" style="max-width:110px"></div>
@@ -859,11 +867,12 @@ function confirmar(t) { const now = Date.now(); if (P._conf && P._conf.t === t &
 document.addEventListener('change', async e => { const el = e.target.closest('[data-ch]'); if (!el) return; const k = el.dataset.ch;
   if (k === 'miClub' && el.value) { S.setMiClub(el.value); toast('Listo: ' + club(el.value).n + ' es tu club ★'); return render(); }
   if (k === 'escOn') { await S.setEscudosOn(el.checked); toast(el.checked ? 'Escudos visibles' : 'Escudos ocultos: se ven los distintivos'); return render(); }
-  if (k === 'escUno' && el.files[0]) { try { await S.guardarEscudos(P.comp, { [el.dataset.id]: await achicar(el.files[0]) }); toast('Escudo guardado'); render(); } catch (er) { toast('No pude leer esa imagen'); } return; }
-  if (k === 'escFiles' && el.files.length) { const pool = equiposDe(P.comp), mapa = {}, no = [];
+  if (k === 'escUno' && el.files[0]) { try { await S.guardarEscudos(el.dataset.c || P.comp, { [el.dataset.id]: await achicar(el.files[0]) }); toast('Escudo guardado'); render(); } catch (er) { toast('No pude leer esa imagen'); } return; }
+  if (k === 'escFiles' && el.files.length) { const copa = el.dataset.c === 'CA', pool = copa ? idsCopa().flatMap(x => x.ids).map(club).filter(t => !t.ph) : equiposDe(P.comp), mapa = {}, no = [];
     for (const f of el.files) { const n = f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[-_]+/g, ' '); const cl = buscarClub(n, pool);
       if (!cl) { no.push(f.name); continue; } try { mapa[cl.id] = await achicar(f); } catch (er) { no.push(f.name); } }
-    if (Object.keys(mapa).length) await S.guardarEscudos(P.comp, mapa);
+    if (copa) { const por = {}; Object.entries(mapa).forEach(([id, v]) => { const cc = compDeClub(id); (por[cc] = por[cc] || {})[id] = v; }); for (const [cc, m] of Object.entries(por)) await S.guardarEscudos(cc, m); }
+    else if (Object.keys(mapa).length) await S.guardarEscudos(P.comp, mapa);
     toast(`Guardé ${Object.keys(mapa).length} escudo(s)`); render();
     if (no.length) { const o = $('#escOut'); if (o) o.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">No reconocí: ${esc(no.join(', '))}. Cambiales el nombre o cargalos de a uno tocando su lugar.</div>`; }
     return; }
