@@ -31,12 +31,21 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - **Admin, resultados:** tocar el partido y cargar el marcador; si empatan, elegir quién ganó por penales. El ganador pasa solo a la ronda siguiente. Ahí mismo se cargan la fecha, la hora y la sede.
 
 ## Copa Libertadores 2027 (menú ☰ → Copas → Libertadores)
+- Clasificados actualizados al 8/12/2026: Brasil completo (Flamengo, Cruzeiro, Fluminense, Bahia, Grêmio, Athletico Paranaense y Santos, más Palmeiras como campeón).
 - **Clasificados:** los 47 cupos por país (Argentina 1 a 6, Brasil 1 a 7, etc.), con la fase donde entra cada uno (Grupos, Fase 2 o Fase 1). Los que faltan dicen «A confirmar» con los candidatos y cómo se define.
 - **Fases previas:** Fase 1 (6 equipos), Fase 2 (16) y Fase 3 (8), todas a ida y vuelta. Los 4 ganadores de la Fase 3 van a grupos; los 4 perdedores, a la Sudamericana.
 - **Grupos:** 8 grupos de 4, con la tabla (pasan los 2 primeros; el 3.º va a la Sudamericana) y los 12 partidos de cada grupo por fecha.
 - **Llave:** octavos, cuartos y semifinales a ida y vuelta, y final única el 27 de noviembre de 2027. Cada serie muestra el global y los dos partidos; si empatan en el global, penales en la vuelta.
 - **Admin:** en la tarjeta «Libertadores (admin)», cuatro cargas con su texto para la IA: completar clasificados (ej. «Argentina 2: River Plate»), fases previas (con «Ganador F1-2» para los lugares que salen de una serie anterior), grupos («A: club, club, club, club») y octavos (en el orden del cuadro, local de la ida primero). Los resultados se cargan tocando cada partido, ida y vuelta por separado. Hay una tarjeta para los escudos de los clubes de otros países.
 - Fechas clave: arranca el 2 de febrero de 2027; sorteo de grupos el 17 de marzo; sorteo de octavos el 2 de junio.
+
+## Copa Sudamericana 2027 (menú ☰ → Copas → Sudamericana)
+- **Clasificados:** 44 cupos por país. Argentina (6) y Brasil (6) entran directo a grupos; los otros 8 países, a la Primera fase. Se suman 12 de la Libertadores: los 4 perdedores de la Fase 3 (a grupos) y los 8 terceros de grupo (a los playoffs).
+- **Primera fase:** 16 cruces de ida y vuelta entre clubes del mismo país (desde 2027 vuelve a ser ida y vuelta). Los ganadores van a grupos.
+- **Grupos:** 8 grupos de 4. El 1.º va directo a octavos; el 2.º juega los playoffs.
+- **Playoffs:** 2.º de la Sudamericana contra 3.º de la Libertadores. Antes de cargar los cruces, la pestaña muestra sola cómo vienen los segundos de la Sudamericana y los terceros de la Libertadores, sacados de las tablas de grupo.
+- **Llave:** octavos (con «Ganador PO-3» para los lugares que salen de los playoffs), cuartos, semis y final única el 20 de noviembre de 2027 en Santa Cruz de la Sierra.
+- **Admin:** igual que la Libertadores: clasificados, primera fase, grupos, playoffs y octavos, cada uno con su texto para la IA.
 
 ## Seguimiento en vivo y minuto a minuto
 En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ahí carga, además del marcador y el estado (Final / En juego / Suspendido), el minuto actual y los eventos del partido: goles (con el minuto y el autor), tarjetas amarillas y rojas. Cada evento indica el equipo (local o visitante). Al agregar un gol, el marcador sube solo; al borrarlo, baja. El hincha ve el partido con el cartel ● EN VIVO y el minuto, y una línea de tiempo con los goles (ícono de pelota) y las tarjetas (rectángulo amarillo o rojo), cada uno con su autor y minuto, del lado del equipo que corresponde. Todo se carga a mano; no depende de ninguna fuente externa.

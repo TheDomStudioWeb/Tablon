@@ -29,7 +29,7 @@ const CORTO = { 'Argentinos Juniors':'Argentinos', 'Atlético Tucumán':'Atl. Tu
   'San Martín (Formosa)':'San Martín (F)', 'Gimnasia y Esgrima (Chivilcoy)':'Gimnasia (Ch)', 'Sol de América (Formosa)':'Sol de América', 'Defensores de Belgrano (Villa Ramallo)':'Def. Belgrano (VR)',
   'Atenas (Río Cuarto)':'Atenas (RC)', 'Talleres (Remedios de Escalada)':'Talleres (RE)', 'Deportivo Camioneros':'Camioneros', 'Estudiantes (Río Cuarto)':'Estudiantes (RC)', 'Deportivo Madryn':'Madryn' };
 const corto = t => t.ph ? t.n.replace(/\s*\(.*\)$/, '') : (CORTO[t.n] || t.n);
-function extra() { const o = {}; COMPS.concat(['CA', 'LIB']).forEach(c => (S.fxOf[c]?.equipos || []).forEach(t => o[t.id] = t)); return o; }
+function extra() { const o = {}; COMPS.concat(['CA', 'LIB', 'SUD']).forEach(c => (S.fxOf[c]?.equipos || []).forEach(t => o[t.id] = t)); return o; }
 const _cache = {};
 function compE(c) {
   const base = D.comps[c], of = S.fxOf[c];
@@ -59,8 +59,8 @@ function buscarClub(q, pool) {
   return bs >= .5 ? best : null;
 }
 function buscarPartido(id) {
-  if (id.startsWith('LIB-')) { const L = cuadroLIB(), todos = [...L.F1, ...L.F2, ...L.F3, ...L.O, ...L.Q, ...L.S].flatMap(x => [x.ida, x.vta]).concat(Object.values(L.grupos).flatMap(g => g.ps), [L.fin]);
-    const p = todos.find(x => x.id === id); return p ? { c: 'LIB', p, f: p.d ? { d: p.d } : null, po: true } : null; }
+  { const cc = id.split('-')[0]; if (esConm(cc)) { const L = cuadroConm(cc), todos = L.series.flatMap(x => [x.ida, x.vta]).concat(Object.values(L.grupos).flatMap(g => g.ps), [L.fin]);
+    const p = todos.find(x => x.id === id); return p ? { c: cc, p, f: p.d ? { d: p.d } : null, po: true } : null; } }
   if (id.startsWith('CA-')) { for (const ps of cuadroCA().rondas) { const p = ps.find(x => x.id === id); if (p) return { c: 'CA', p, f: p.d ? { d: p.d } : null, po: true }; } return null; }
   const c = id.split('-')[0]; if (!COMPS.includes(c)) return null;
   for (const f of fixture(c).fechas) { const p = f.ps.find(x => x.id === id); if (p) return { c, p, f }; }
@@ -87,7 +87,7 @@ const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/
   check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
 const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
 /* ===== Piezas ===== */
-const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || S.escudos.CA?.[id] || S.escudos.LIB?.[id] || '') : '';
+const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || S.escudos.CA?.[id] || S.escudos.LIB?.[id] || S.escudos.SUD?.[id] || '') : '';
 /* Dónde se guarda el escudo de un club: en su liga si está en una; si no (B Metro, C, extranjeros), en la copa */
 const compDeClub = id => COMPS.find(c => equiposDe(c).some(t => t.id === id)) || (club(id).pais ? 'LIB' : 'CA');
 function badge(t, cls = '') { if (!t) return '';
@@ -100,7 +100,7 @@ function filaPartido(p, c, opt = {}) {
     : r && r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : `<div class="vs">VS</div><div class="tiny muted">${esc(p.t || '')}</div>`;
   const z = opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
   return `<div class="pt" data-go="partido/${esc(p.id)}"><div class="eq${H.ph ? ' tbd' : ''}">${badge(H)}<b>${esc(corto(H))}</b></div><div class="mid">${mid}</div><div class="eq v${A.ph ? ' tbd' : ''}">${badge(A)}<b>${esc(corto(A))}</b></div>
-    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || c === 'LIB' ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : esc(p.s || H.e || '')}</div></div>`;
+    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || esConm(c) ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : esc(p.s || H.e || '')}</div></div>`;
 }
 function avisoProv(c) {
   if (S.fxOf[c]) return '';
@@ -274,7 +274,7 @@ function lineaEventos(p, r) {
 
 V.partido = id => {
   const hit = buscarPartido(id); if (!hit) return '<div class="empty">No encontré ese partido.</div>';
-  const { c, p, f } = hit, H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id], comp = D.comps[c] || D.copas[c], copa = c === 'CA' || c === 'LIB', neutral = c === 'CA' || !!p.neutral;
+  const { c, p, f } = hit, H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id], comp = D.comps[c] || D.copas[c], copa = c === 'CA' || esConm(c), neutral = c === 'CA' || !!p.neutral;
   const est = neutral ? (p.s || 'Sede a confirmar') : (p.s || H.e), ciudad = neutral ? (p.ci || '') : (H.ci || '');
   const ult = id2 => { if (copa) return []; const out = []; fixture(c).fechas.forEach(ff => ff.ps.forEach(q => { const rr = (S.res[c] || {})[q.id]; if ((q.h === id2 || q.a === id2) && rr && rr.e === 'F') out.push(rr.l === rr.v ? 'E' : (rr.l > rr.v) === (q.h === id2) ? 'G' : 'P'); })); return out.slice(-5); };
   const pick = S.prode[p.id];
@@ -309,7 +309,7 @@ function adminPartido(c, p) {
   const detalle = e => e.t === 'c' ? (e.j ? ' · entra ' + esc(e.j) : '') + (e.js ? ', sale ' + esc(e.js) : '') : (e.j ? ' · ' + esc(e.j) : '');
   const lista = ev.length ? `<div class="evadm">${ev.map((e, i) => `<div class="row" style="justify-content:space-between;gap:8px"><span class="small">${e.m != null ? e.m + "' " : ''}${tipo(e)} · ${esc(e.q === 'l' ? H.c : A.c)}${detalle(e)}</span><button class="btn ghost sm" data-act="admEvDel" data-c="${c}" data-id="${p.id}" data-i="${i}" aria-label="Borrar evento">✕</button></div>`).join('')}</div>` : '<p class="tiny muted">Sin eventos cargados.</p>';
   return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(H.c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(A.c)}" inputmode="numeric"></div>
-  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-|^CA-|^LIB-.*-v$|^LIB-F$/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
+  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-|^CA-|^(LIB|SUD)-.*-v$|^(LIB|SUD)-F$/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
   <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div>
   <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0 0 8px">Minuto a minuto</h3>${lista}
     <div class="row wrapf" style="margin-top:10px;gap:6px"><select id="evT">${sel([['g','Gol'],['y','Amarilla'],['r','Roja'],['c','Cambio']], 'g')}</select><select id="evQ">${sel([['l', H.c], ['v', A.c]], 'l')}</select><input type="number" min="0" max="130" id="evM" placeholder="min." inputmode="numeric" style="max-width:76px"><input type="text" id="evJ" placeholder="Jugador (o quién entra)" style="flex:1;min-width:120px"><input type="text" id="evJ2" placeholder="Sale (solo en cambios)" style="flex:1;min-width:120px"></div>
@@ -550,7 +550,7 @@ function idsCopa() { const nuevos = (S.fxOf.CA?.equipos || []).map(t => t.id);
   return CUP.cats.map(cat => ({ t: cat.t, ids: cat.ids.map(id => club(id).ph && nuevos.length ? nuevos.shift() : id) })); }
 V.copas = () => {
   const sel = P.copa || 'CA';
-  return `<div class="chips" style="margin:12px 0 0">${[['CA','Copa Argentina'],['LIB','Libertadores']].map(([k, t]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="copaSel" data-v="${k}">${t}</button>`).join('')}</div>` + (sel === 'LIB' ? vistaLIB() : vistaCA());
+  return `<div class="chips" style="margin:12px 0 0">${[['CA','Copa Argentina'],['LIB','Libertadores'],['SUD','Sudamericana']].map(([k, t]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="copaSel" data-v="${k}">${t}</button>`).join('')}</div>` + (esConm(sel) ? vistaConm(sel) : vistaCA());
 };
 function vistaCA() {
   const K = cuadroCA(), R = S.res.CA || {}, tab = P.copaTab || 'cuadro', cats = idsCopa(), todos = cats.flatMap(x => x.ids);
@@ -638,11 +638,11 @@ function revisarCuadro(txt) {
 }
 let caPendiente = null;
 
-/* ===== Copas: Libertadores ===== */
-const LIBD = D.copas.LIB;
+/* ===== Copas CONMEBOL (Libertadores y Sudamericana): mismo motor ===== */
+const CONM = ['LIB', 'SUD'], esConm = c => CONM.includes(c);
 const paisDe = id => club(id).pais || 'ARG';
-const FASE_T = { G: 'Grupos', F2: 'Fase 2', F1: 'Fase 1' };
-const RONDA_T = { F1: 'Fase 1', F2: 'Fase 2', F3: 'Fase 3', O: 'Octavos', Q: 'Cuartos', S: 'Semifinal' };
+const FASE_T = { G: 'Grupos', F2: 'Fase 2', F1: 'Fase 1', P: '1.ª fase' };
+const RONDA_T = { F1: 'Fase 1', F2: 'Fase 2', F3: 'Fase 3', P: 'Primera fase', PO: 'Playoffs', O: 'Octavos', Q: 'Cuartos', S: 'Semifinal' };
 /* Una serie de ida y vuelta: en la vuelta es local el visitante de la ida. Si empatan en el global, penales en la vuelta. */
 function serieKO(id, h, a, R, fI, fV, hl, al, meta, et) {
   const ida = Object.assign({ id: id + '-i', h, a, hl, al, d: fI, serie: id, et: et + ' · Ida' }, meta[id + '-i'] || {}),
@@ -661,26 +661,28 @@ function tablaGrupo(ids, ps, R) {
     if (r.l > r.v) { H.g++; A.p++; H.pts += 3; } else if (r.l < r.v) { A.g++; H.p++; A.pts += 3; } else { H.e++; A.e++; H.pts++; A.pts++; } });
   return Object.values(t).map(x => (x.dg = x.gf - x.gc, x)).sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || club(a.id).n.localeCompare(club(b.id).n));
 }
-function cupoEf() { const cl = (S.fxOf.LIB || {}).clasif || {}; return LIBD.cupos.map(k => Object.assign({}, k, { club: cl[k.k] || k.club })); }
-function cuadroLIB() {
-  const of = S.fxOf.LIB || {}, R = S.res.LIB || {}, F = LIBD.fechas, meta = of.meta || {}, k = 'LIB' + (of.ts || 0) + M.hash(JSON.stringify(R));
+function cupoEf(c) { const cl = (S.fxOf[c] || {}).clasif || {}; return D.copas[c].cupos.map(k => Object.assign({}, k, { club: cl[k.k] || k.club })); }
+function cuadroConm(c) {
+  const CP = D.copas[c], of = S.fxOf[c] || {}, R = S.res[c] || {}, F = CP.fechas, meta = of.meta || {}, k = c + (of.ts || 0) + M.hash(JSON.stringify(R));
   if (_cache[k]) return _cache[k];
   const W = {}, ref = x => { if (!x) return [null, 'A definir']; const m = /^W:(.+)$/.exec(x); return m ? [W[m[1]] || null, 'Ganador ' + m[1].replace('-', ' · ')] : [x, null]; };
   const fase = key => ((of.previas || {})[key] || []).map(([x, y], i) => { const [h, hl] = ref(x), [a, al] = ref(y), id = key + '-' + (i + 1);
-    const sr = serieKO('LIB-' + id, h, a, R, F[key][0], F[key][1], hl, al, meta, RONDA_T[key] + ' · Serie ' + (i + 1)); W[id] = sr.w; return sr; });
-  const F1 = fase('F1'), F2 = fase('F2'), F3 = fase('F3');
+    const sr = serieKO(`${c}-${id}`, h, a, R, F[key][0], F[key][1], hl, al, meta, RONDA_T[key] + ' · Serie ' + (i + 1)); W[id] = sr.w; return sr; });
+  const previas = {}; CP.previas.forEach(([key]) => previas[key] = fase(key));
   const grupos = {}; Object.entries(of.grupos || {}).sort().forEach(([g, ids]) => {
-    const ps = RR4.flatMap((md, mi) => md.map(([x, y], j) => Object.assign({ id: `LIB-G-${g}-${mi * 2 + j + 1}`, h: ids[x], a: ids[y], d: F.G[mi], md: mi + 1, et: `Grupo ${g} · Fecha ${mi + 1}` }, meta[`LIB-G-${g}-${mi * 2 + j + 1}`] || {})));
+    const ps = RR4.flatMap((md, mi) => md.map(([x, y], j) => Object.assign({ id: `${c}-G-${g}-${mi * 2 + j + 1}`, h: ids[x], a: ids[y], d: F.G[mi], md: mi + 1, et: `Grupo ${g} · Fecha ${mi + 1}` }, meta[`${c}-G-${g}-${mi * 2 + j + 1}`] || {})));
     grupos[g] = { ids, ps, tabla: tablaGrupo(ids, ps, R) }; });
+  const PO = CP.conPlayoffs ? (of.playoffs || []).map(([x, y], i) => { const [h, hl] = ref(x), [a, al] = ref(y), sr = serieKO(`${c}-PO-${i + 1}`, h, a, R, F.PO[0], F.PO[1], hl, al, meta, 'Playoffs · Serie ' + (i + 1)); W['PO-' + (i + 1)] = sr.w; return sr; }) : [];
   const oc = of.octavos || Array.from({ length: 8 }, () => [null, null]);
-  const O = oc.map(([x, y], i) => serieKO('LIB-O-' + (i + 1), x, y, R, F.O[0], F.O[1], 'A definir', 'A definir', meta, 'Octavos · Serie ' + (i + 1)));
-  const sig = (prev, key, n, lbl) => Array.from({ length: n }, (_, i) => serieKO(`LIB-${key}-${i + 1}`, prev[2 * i].w || null, prev[2 * i + 1].w || null, R, F[key][0], F[key][1], `Ganador ${lbl} ${2 * i + 1}`, `Ganador ${lbl} ${2 * i + 2}`, meta, RONDA_T[key] + ' · Serie ' + (i + 1)));
+  const O = oc.map(([x, y], i) => { const [h, hl] = ref(x), [a, al] = ref(y); return serieKO(`${c}-O-${i + 1}`, h, a, R, F.O[0], F.O[1], hl || 'A definir', al || 'A definir', meta, 'Octavos · Serie ' + (i + 1)); });
+  const sig = (prev, key, n, lbl) => Array.from({ length: n }, (_, i) => serieKO(`${c}-${key}-${i + 1}`, prev[2 * i].w || null, prev[2 * i + 1].w || null, R, F[key][0], F[key][1], `Ganador ${lbl} ${2 * i + 1}`, `Ganador ${lbl} ${2 * i + 2}`, meta, RONDA_T[key] + ' · Serie ' + (i + 1)));
   const Q = sig(O, 'Q', 4, 'octavos'), Sm = sig(Q, 'S', 2, 'cuartos');
-  const fin = Object.assign({ id: 'LIB-F', h: Sm[0].w || null, a: Sm[1].w || null, hl: 'Ganador semifinal 1', al: 'Ganador semifinal 2', d: F.F[0], ko: true, neutral: true, et: 'Final' }, meta['LIB-F'] || {});
-  fin.w = ganadorKO(fin, R['LIB-F']);
-  return _cache[k] = { F1, F2, F3, grupos, O, Q, S: Sm, fin, campeon: fin.w, sorteoG: !!of.grupos, sorteoO: !!of.octavos, sorteoP: !!of.previas };
+  const fin = Object.assign({ id: c + '-F', h: Sm[0].w || null, a: Sm[1].w || null, hl: 'Ganador semifinal 1', al: 'Ganador semifinal 2', d: F.F[0], ko: true, neutral: true, et: 'Final', s: CP.finalSede || undefined }, meta[c + '-F'] || {});
+  fin.w = ganadorKO(fin, R[c + '-F']);
+  const series = [...Object.values(previas).flat(), ...PO, ...O, ...Q, ...Sm];
+  return _cache[k] = { previas, grupos, PO, O, Q, S: Sm, fin, series, campeon: fin.w, sorteoG: !!of.grupos, sorteoO: !!of.octavos, sorteoP: !!of.previas, sorteoPO: !!of.playoffs };
 }
-const buscarSerie = id => { const L = cuadroLIB(); return [...L.F1, ...L.F2, ...L.F3, ...L.O, ...L.Q, ...L.S].find(x => x.id === id); };
+const buscarSerie = id => { const c = id.split('-')[0]; return esConm(c) ? cuadroConm(c).series.find(x => x.id === id) : null; };
 function serieCard(p) { const sr = buscarSerie(p.serie); if (!sr) return '';
   const H = sr.h ? club(sr.h) : null, A = sr.a ? club(sr.a) : null, otra = p.id.endsWith('-i') ? sr.vta : sr.ida;
   return `<div class="card"><h3>La serie</h3><div class="row" style="justify-content:space-between"><b class="small">${H ? esc(corto(H)) : esc(sr.hl || 'A definir')}</b><span class="score">${sr.gh != null ? sr.gh + ' - ' + sr.ga : '—'}</span><b class="small">${A ? esc(corto(A)) : esc(sr.al || 'A definir')}</b></div>
@@ -688,100 +690,121 @@ function serieCard(p) { const sr = buscarSerie(p.serie); if (!sr) return '';
     <button class="btn ghost sm block" style="margin-top:8px" data-go="partido/${otra.id}">Ver el partido de ${otra.id.endsWith('-i') ? 'ida' : 'vuelta'}</button></div>`; }
 const paisTag = id => { const pa = club(id).pais; return pa ? `<small class="pais">${pa}</small>` : ''; };
 function filaSerie(sr) {
+  const c = sr.id.split('-')[0];
   const lado = (id, lbl, g) => `<div class="${sr.w && sr.w === id ? 'w' : ''}"><span>${id ? esc(corto(club(id))) + ' ' + paisTag(id) : '<em>' + esc(lbl || 'A definir') + '</em>'}</span><b>${g ?? ''}${sr.pen && sr.pen === id ? '<i class="pen">p</i>' : ''}</b></div>`;
-  const leg = (p, t) => { const r = (S.res.LIB || {})[p.id]; return `<span>${t}: ${r && r.l != null ? r.l + '-' + r.v : fmtF(p.d)}</span>`; };
+  const leg = (p, t) => { const r = (S.res[c] || {})[p.id]; return `<span>${t}: ${r && r.l != null ? r.l + '-' + r.v : fmtF(p.d)}</span>`; };
   return `<div class="lm serie" data-go="serie/${sr.id}">${lado(sr.h, sr.hl, sr.gh)}${lado(sr.a, sr.al, sr.ga)}<div class="legs">${leg(sr.ida, 'Ida')}${leg(sr.vta, 'Vuelta')}</div></div>`; }
 const ladoSerie = (sr, k) => { const id = k ? sr.a : sr.h, t = id ? club(id) : { n: k ? sr.al : sr.hl, c: '?', ph: 1 }; return `<div${id ? ` data-go="club/${id}"` : ''}>${badge(t, 'lg')}<div class="nm">${esc(t.n)}</div></div>`; };
 V.serie = id => { const sr = buscarSerie(id); if (!sr) return '<div class="empty">No encontré esa serie.</div>';
+  const c = id.split('-')[0];
   return `<button class="btn ghost sm" data-act="atras" style="margin-top:12px">‹ Volver</button>
-  <div class="hero"><div class="kick c">Copa Libertadores · ${esc(sr.et)}</div>
+  <div class="hero"><div class="kick c">${esc(D.copas[c].nombre)} · ${esc(sr.et)}</div>
     <div class="marcador" style="margin-top:14px">${ladoSerie(sr, 0)}<div>${sr.gh != null ? `<div class="g">${sr.gh} - ${sr.ga}</div>` : '<div class="cz" style="font-size:22px;color:var(--mu)">VS</div>'}<div class="tiny muted b" style="margin-top:6px">${sr.w ? 'PASA ' + esc(corto(club(sr.w)).toUpperCase()) + (sr.pen ? ' POR PENALES' : '') : 'GLOBAL'}</div></div>${ladoSerie(sr, 1)}</div></div>
-  <div class="card"><h3>Ida</h3>${filaPartido(sr.ida, 'LIB')}</div><div class="card"><h3>Vuelta</h3>${filaPartido(sr.vta, 'LIB')}</div>
+  <div class="card"><h3>Ida</h3>${filaPartido(sr.ida, c)}</div><div class="card"><h3>Vuelta</h3>${filaPartido(sr.vta, c)}</div>
   <p class="tiny muted c">Si empatan en el global, se define por penales en la vuelta.</p>`; };
-function vistaLIB() {
-  const L = cuadroLIB(), tab = P.libTab || 'clasificados', cup = cupoEf(), conf = cup.filter(k => k.club).length, mi = S.miClub;
-  const tabs = [['clasificados','Clasificados'],['previas','Fases previas'],['grupos','Grupos'],['llave','Llave'],['formato','Cómo se juega']];
+function tablaG(G, c, mi, nota) {
+  return `<table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PJ</th><th>DG</th><th>PTS</th></tr></thead><tbody>
+  ${G.tabla.map((x, i) => { const t = club(x.id); return `<tr class="${i === (c === 'SUD' ? 0 : 1) ? 'cut' : ''}${x.id === mi ? ' yo' : ''}" data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(corto(t))} ${paisTag(t.id)}</span></div></td><td>${x.pj}</td><td>${x.dg > 0 ? '+' : ''}${x.dg}</td><td class="pts">${x.pts}</td></tr>`; }).join('')}</tbody></table>
+  <p class="tiny muted" style="margin-top:6px">${nota}</p>`; }
+/* Terceros de grupo de la Libertadores (van a los playoffs de la Sudamericana) */
+function tercerosLIB() { const L = cuadroConm('LIB'); return Object.entries(L.grupos).map(([g, G]) => ({ g, id: G.tabla[2]?.id, fin: G.ps.every(p => (S.res.LIB || {})[p.id]?.e === 'F') })); }
+function perdedoresF3() { const L = cuadroConm('LIB'); return (L.previas.F3 || []).map(sr => sr.w ? (sr.w === sr.h ? sr.a : sr.h) : null); }
+function vistaConm(c) {
+  const CP = D.copas[c], L = cuadroConm(c), tk = c + 'Tab', tab = P[tk] || 'clasificados', cup = cupoEf(c), conf = cup.filter(k => k.club).length, mi = S.miClub, tot = cup.length;
+  const tabs = [['clasificados','Clasificados'],['previas', c === 'SUD' ? 'Primera fase' : 'Fases previas'],['grupos','Grupos']].concat(CP.conPlayoffs ? [['playoffs','Playoffs']] : [], [['llave','Llave'],['formato','Cómo se juega']]);
   let cuerpo = '';
   if (tab === 'clasificados') {
-    const C = LIBD.candidatos, pais = Object.keys(LIBD.paises);
-    cuerpo = pais.map(pa => { const ks = cup.filter(k => k.pais === pa); if (!ks.length) return '';
-      return `<div class="card"><h3>${esc(LIBD.paises[pa])} · ${ks.length}</h3>${ks.map(k => { const t = k.club ? club(k.club) : null;
+    const C = CP.candidatos;
+    cuerpo = Object.keys(CP.paises).map(pa => { const ks = cup.filter(k => k.pais === pa); if (!ks.length) return '';
+      return `<div class="card"><h3>${esc(CP.paises[pa])} · ${ks.length}</h3>${ks.map(k => { const t = k.club ? club(k.club) : null;
         const cand = !t && C[k.k] ? C[k.k].map(id => esc(corto(club(id)))).join(' / ') : '';
         return `<div class="cupo"${t ? ` data-go="club/${t.id}"` : ''}><span class="tag ${k.f === 'G' ? 'ok' : 'au'}">${FASE_T[k.f]}</span><div class="sp"><div class="small muted">${esc(k.t)}</div>
           ${t ? `<div class="row">${badge(t)}<b>${esc(t.n)}</b></div>` : `<div class="b" style="color:var(--mu)">A confirmar${cand ? ': ' + cand : ''}</div>`}${!t && k.nota ? `<div class="tiny muted">${esc(k.nota)}</div>` : ''}</div></div>`; }).join('')}</div>`; }).join('')
-      + `<p class="tiny muted c">Estado al 7 de diciembre de 2026. Los lugares «A confirmar» se completan cuando terminen las ligas.</p>`;
+      + (c === 'SUD' ? `<div class="card"><h3>Desde la Libertadores · 12</h3><p class="small">Los 4 perdedores de la Fase 3 entran a la fase de grupos, y los 8 terceros de grupo, a los playoffs.</p>${perdedoresF3().some(Boolean) ? '<div class="small" style="margin-top:6px">Perdedores de la Fase 3: ' + perdedoresF3().filter(Boolean).map(id => esc(corto(club(id)))).join(', ') + '</div>' : ''}</div>` : '')
+      + `<p class="tiny muted c">Estado al 8 de diciembre de 2026. Los lugares «A confirmar» se completan cuando terminen las ligas.</p>`;
   } else if (tab === 'previas') {
-    cuerpo = !L.sorteoP ? `<div class="aviso">${ic('reloj')}<div><b>Todavía no están los cruces de las fases previas.</b> Arrancan el 2 de febrero de 2027. Los 4 ganadores de la Fase 3 van a la fase de grupos; los 4 perdedores, a la Copa Sudamericana.</div></div>`
-      : [['F1', L.F1, 'Fase 1 · 6 equipos'], ['F2', L.F2, 'Fase 2 · 16 equipos'], ['F3', L.F3, 'Fase 3 · 8 equipos']].map(([k, xs, t]) => xs.length ? `<h2>${t}</h2><div class="series">${xs.map(filaSerie).join('')}</div>` : '').join('')
-      + `<p class="tiny muted c">Ida y vuelta. Si empatan en el global, penales. Los ganadores de la Fase 3 entran a la fase de grupos.</p>`;
+    cuerpo = !L.sorteoP ? `<div class="aviso">${ic('reloj')}<div><b>Todavía no están los cruces.</b> ${c === 'SUD' ? 'La primera fase arranca el 2 de marzo de 2027: cruces de ida y vuelta entre clubes del mismo país; los 16 ganadores pasan a grupos.' : 'Arrancan el 2 de febrero de 2027. Los 4 ganadores de la Fase 3 van a la fase de grupos; los 4 perdedores, a la Copa Sudamericana.'}</div></div>`
+      : CP.previas.map(([k, n, t]) => (L.previas[k] || []).length ? `<h2>${t}</h2><div class="series">${L.previas[k].map(filaSerie).join('')}</div>` : '').join('')
+      + `<p class="tiny muted c">Ida y vuelta. Si empatan en el global, penales.</p>`;
   } else if (tab === 'grupos') {
-    const gs = Object.keys(L.grupos), g = P.libGrupo && L.grupos[P.libGrupo] ? P.libGrupo : gs[0];
-    if (!gs.length) cuerpo = `<div class="aviso">${ic('reloj')}<div><b>Los grupos se sortean el 17 de marzo de 2027.</b> Son 8 grupos de 4: pasan los 2 primeros a octavos y el 3.º va a la Copa Sudamericana.</div></div>`;
+    const gk = c + 'Grupo', gs = Object.keys(L.grupos), g = P[gk] && L.grupos[P[gk]] ? P[gk] : gs[0];
+    if (!gs.length) cuerpo = `<div class="aviso">${ic('reloj')}<div><b>Los grupos se sortean el 17 de marzo de 2027.</b> Son 8 grupos de 4. ${c === 'SUD' ? 'El 1.º va directo a octavos y el 2.º juega los playoffs contra un tercero de la Libertadores.' : 'Pasan los 2 primeros a octavos y el 3.º va a la Copa Sudamericana.'}</div></div>`;
     else { const G = L.grupos[g];
-      cuerpo = `<div class="chips" style="margin:0 0 10px">${gs.map(x => `<button class="chip ${x === g ? 'on' : ''}" data-act="libGrupo" data-v="${x}">Grupo ${x}</button>`).join('')}</div>
-      <div class="card"><h3>Grupo ${g}</h3><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PJ</th><th>DG</th><th>PTS</th></tr></thead><tbody>
-      ${G.tabla.map((x, i) => { const t = club(x.id); return `<tr class="${i === 1 ? 'cut' : ''}${x.id === mi ? ' yo' : ''}" data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(corto(t))} ${paisTag(t.id)}</span></div></td><td>${x.pj}</td><td>${x.dg > 0 ? '+' : ''}${x.dg}</td><td class="pts">${x.pts}</td></tr>`; }).join('')}</tbody></table>
-      <p class="tiny muted" style="margin-top:6px">Los 2 primeros van a octavos. El 3.º pasa a la Copa Sudamericana.</p></div>
-      ${[1,2,3,4,5,6].map(md => `<h3 style="margin:14px 0 6px">Fecha ${md} · ${fmtF(LIBD.fechas.G[md - 1])}</h3><div class="card">${G.ps.filter(p => p.md === md).map(p => filaPartido(p, 'LIB')).join('')}</div>`).join('')}
-      ${S.fxOf.LIB?.grupos ? '<p class="tiny muted c">Orden de partidos y fechas provisorios hasta el fixture oficial de la CONMEBOL.</p>' : ''}`; }
+      cuerpo = `<div class="chips" style="margin:0 0 10px">${gs.map(x => `<button class="chip ${x === g ? 'on' : ''}" data-act="conmGrupo" data-c="${c}" data-v="${x}">Grupo ${x}</button>`).join('')}</div>
+      <div class="card"><h3>Grupo ${g}</h3>${tablaG(G, c, mi, c === 'SUD' ? 'El 1.º va a octavos; el 2.º, a los playoffs contra un tercero de la Libertadores.' : 'Los 2 primeros van a octavos. El 3.º pasa a la Copa Sudamericana.')}</div>
+      ${[1,2,3,4,5,6].map(md => `<h3 style="margin:14px 0 6px">Fecha ${md} · ${fmtF(CP.fechas.G[md - 1])}</h3><div class="card">${G.ps.filter(p => p.md === md).map(p => filaPartido(p, c)).join('')}</div>`).join('')}
+      <p class="tiny muted c">Orden de partidos y fechas provisorios hasta el fixture oficial de la CONMEBOL.</p>`; }
+  } else if (tab === 'playoffs') {
+    const segs = Object.entries(L.grupos).map(([g, G]) => ({ g, id: G.tabla[1]?.id })), ters = tercerosLIB();
+    cuerpo = L.sorteoPO ? `<div class="series">${L.PO.map(filaSerie).join('')}</div><p class="tiny muted c">Ida y vuelta. Los 8 ganadores van a octavos contra los primeros de grupo.</p>`
+      : `<div class="aviso">${ic('reloj')}<div><b>Los playoffs se juegan desde el 20 de julio de 2027.</b> Los 8 segundos de grupo de la Sudamericana contra los 8 terceros de la Libertadores. Hasta que se carguen los cruces, acá ves cómo vienen los dos lados.</div></div>
+        <div class="grid2"><div class="card"><h3>2.º de la Sudamericana</h3>${segs.length ? segs.map(x => `<div class="small" style="padding:4px 0">${x.g}: ${x.id ? esc(corto(club(x.id))) + ' ' + paisTag(x.id) : 'A definir'}</div>`).join('') : '<p class="small muted">Después de la fase de grupos.</p>'}</div>
+        <div class="card"><h3>3.º de la Libertadores</h3>${ters.length ? ters.map(x => `<div class="small" style="padding:4px 0">${x.g}: ${x.id ? esc(corto(club(x.id))) + ' ' + paisTag(x.id) + (x.fin ? '' : ' <span class="tiny muted">(parcial)</span>') : 'A definir'}</div>`).join('') : '<p class="small muted">Después de la fase de grupos de la Libertadores.</p>'}</div></div>`;
   } else if (tab === 'llave') {
-    const R = [L.O, L.Q, L.S], tit = ['Octavos','Cuartos','Semifinales','Final'];
-    const cols = R.map((xs, ri) => xs.map((sr, i) => `<div class="cell r${ri} ${i % 2 ? 'impar' : 'par'}${sr.w ? ' ok' : ''}${mi && (sr.h === mi || sr.a === mi) ? ' mio' : ''}" style="grid-column:${ri + 1};grid-row:${2 + i * (1 << ri)} / span ${1 << ri}">${filaSerie(sr)}</div>`).join('')).join('')
-      + `<div class="cell r3 fin${L.fin.w ? ' ok' : ''}" style="grid-column:4;grid-row:2 / span 8"><div class="lm" data-go="partido/LIB-F">${[0, 1].map(k => { const id = k ? L.fin.a : L.fin.h, r = (S.res.LIB || {})['LIB-F'];
+    const RS = [L.O, L.Q, L.S], tit = ['Octavos','Cuartos','Semifinales','Final'], r = (S.res[c] || {})[c + '-F'];
+    const cols = RS.map((xs, ri) => xs.map((sr, i) => `<div class="cell r${ri} ${i % 2 ? 'impar' : 'par'}${sr.w ? ' ok' : ''}${mi && (sr.h === mi || sr.a === mi) ? ' mio' : ''}" style="grid-column:${ri + 1};grid-row:${2 + i * (1 << ri)} / span ${1 << ri}">${filaSerie(sr)}</div>`).join('')).join('')
+      + `<div class="cell r3 fin${L.fin.w ? ' ok' : ''}" style="grid-column:4;grid-row:2 / span 8"><div class="lm" data-go="partido/${c}-F">${[0, 1].map(k => { const id = k ? L.fin.a : L.fin.h;
           return `<div class="${L.fin.w && L.fin.w === id ? 'w' : ''}"><span>${id ? esc(corto(club(id))) : '<em>' + esc(k ? L.fin.al : L.fin.hl) + '</em>'}</span><b>${r && r.l != null ? (k ? r.v : r.l) : ''}</b></div>`; }).join('')}<div class="legs"><span>${fmtF(L.fin.d)} · partido único</span></div></div></div>`;
-    cuerpo = `${!L.sorteoO ? `<div class="aviso">${ic('reloj')}<div><b>Los octavos se sortean el 2 de junio de 2027</b>, cuando termine la fase de grupos.</div></div>` : ''}
-      ${L.campeon ? `<div class="hero c"><div class="kick">Campeón de la Libertadores ${LIBD.edicion}</div><div class="row" style="justify-content:center;margin-top:8px">${badge(club(L.campeon), 'lg')}<h2>${esc(club(L.campeon).n)}</h2></div></div>` : ''}
+    cuerpo = `${!L.sorteoO ? `<div class="aviso">${ic('reloj')}<div><b>Los octavos se sortean el 2 de junio de 2027.</b>${c === 'SUD' ? ' Los 8 primeros de grupo contra los 8 ganadores de los playoffs.' : ''}</div></div>` : ''}
+      ${L.campeon ? `<div class="hero c"><div class="kick">Campeón de la ${esc(CP.nombre)} ${CP.edicion}</div><div class="row" style="justify-content:center;margin-top:8px">${badge(club(L.campeon), 'lg')}<h2>${esc(club(L.campeon).n)}</h2></div></div>` : ''}
       <p class="tiny muted" style="margin:-2px 0 8px">Deslizá hacia la derecha hasta la final. Tocá una serie para ver la ida y la vuelta.</p>
       <div class="kc-wrap"><div class="kc lib">${tit.map((t, ri) => `<div class="kt" style="grid-column:${ri + 1};grid-row:1">${t}</div>`).join('')}${cols}</div></div>`;
-  } else cuerpo = `<div class="card"><h3>Cómo se juega</h3><p class="small">${esc(LIBD.formato)}</p></div><div class="card"><h3>El premio</h3><p class="small">${esc(LIBD.premio)}</p></div><div class="card"><h3>Fechas clave</h3><p class="small">${esc(LIBD.sorteos)}</p></div>`;
-  return `<div class="hero" style="margin-top:12px"><div class="kick">Copa Libertadores ${LIBD.edicion}</div>
-    <div class="row" style="margin-top:10px;justify-content:space-around"><div class="c"><div class="kpi" data-roll="47">47</div><div class="tiny muted">Equipos</div></div>
+  } else cuerpo = `<div class="card"><h3>Cómo se juega</h3><p class="small">${esc(CP.formato)}</p></div><div class="card"><h3>El premio</h3><p class="small">${esc(CP.premio)}</p></div><div class="card"><h3>Fechas clave</h3><p class="small">${esc(CP.sorteos)}</p></div>`;
+  return `<div class="hero" style="margin-top:12px"><div class="kick">${esc(CP.nombre)} ${CP.edicion}</div>
+    <div class="row" style="margin-top:10px;justify-content:space-around"><div class="c"><div class="kpi" data-roll="${tot}">${tot}</div><div class="tiny muted">Cupos${c === 'SUD' ? ' (+12 de la Lib.)' : ''}</div></div>
     <div class="c"><div class="kpi" data-roll="${conf}">${conf}</div><div class="tiny muted">Con lugar definido</div></div>
-    <div class="c"><div class="kpi cz" style="font-size:22px">27/11</div><div class="tiny muted">Final</div></div></div></div>
-  <div class="chips" style="margin:12px 0">${tabs.map(([k, t]) => `<button class="chip ${tab === k ? 'on' : ''}" data-act="libTab" data-v="${k}">${t}</button>`).join('')}</div>
-  ${cuerpo}${S.admin ? adminLIB() : ''}${firma()}`;
+    <div class="c"><div class="kpi cz" style="font-size:22px">${CP.fechas.F[0].slice(8, 10)}/${CP.fechas.F[0].slice(5, 7)}</div><div class="tiny muted">Final</div></div></div></div>
+  <div class="chips" style="margin:12px 0">${tabs.map(([k, t]) => `<button class="chip ${tab === k ? 'on' : ''}" data-act="conmTab" data-c="${c}" data-v="${k}">${t}</button>`).join('')}</div>
+  ${cuerpo}${S.admin ? adminConm(c) : ''}${firma()}`;
 }
-/* --- Admin de la Libertadores --- */
-const PROMPT_LIB = {
-  clasif: `Te paso información sobre los clasificados a la Copa Libertadores 2027. Devolveme SOLO una lista, un cupo por renglón, con este formato exacto:\nArgentina 2: Nombre del club\nUsá los nombres de cupo de la CONMEBOL (Argentina 1 a 6, Brasil 1 a 7, Bolivia 1 a 4, etc.) y el nombre completo y habitual de cada club. No agregues texto antes ni después.\nEsta es la información:\n`,
-  previas: `Te paso el sorteo OFICIAL de las fases previas de la Copa Libertadores 2027. Devolveme SOLO este formato, con los cruces en el orden oficial (serie 1, 2, 3...) y el equipo que es local en la IDA primero:\nFase 1:\nClub A - Club B\nFase 2:\nClub A - Club B\n(si un lugar es el ganador de una serie anterior, escribí por ejemplo «Ganador F1-2»)\nFase 3:\nGanador F2-1 - Ganador F2-8\nSin texto antes ni después.\nEste es el sorteo:\n`,
-  grupos: `Te paso el sorteo OFICIAL de la fase de grupos de la Copa Libertadores 2027. Devolveme SOLO los 8 grupos, uno por renglón, en el orden del bombo (1 a 4), con este formato exacto:\nA: Club 1, Club 2, Club 3, Club 4\nUsá el nombre completo y habitual de cada club. Sin texto antes ni después.\nEste es el sorteo:\n`,
-  octavos: `Te paso el cuadro OFICIAL de los octavos de final de la Copa Libertadores 2027. Devolveme SOLO los 8 cruces, uno por renglón, EN EL ORDEN DEL CUADRO (así los ganadores de los cruces 1 y 2 se enfrentan en cuartos, los de 3 y 4, y así), con el equipo que es local en la IDA primero:\nClub A - Club B\nSin texto antes ni después.\nEste es el cuadro:\n`
-};
-function adminLIB() { const of = S.fxOf.LIB || {}, est = x => x ? '<span class="tag ok">CARGADO</span>' : '<span class="tag au">PENDIENTE</span>';
+/* --- Admin de las copas CONMEBOL --- */
+const promptConm = (c, k) => { const n = D.copas[c].nombre + ' 2027';
+  return { clasif: `Te paso información sobre los clasificados a la ${n}. Devolveme SOLO una lista, un cupo por renglón, con este formato exacto:\nArgentina 2: Nombre del club\nUsá los nombres de cupo de la CONMEBOL (Argentina 1 a 6, Brasil 1 a 7, Bolivia 1 a 4, etc.) y el nombre completo y habitual de cada club. No agregues texto antes ni después.\nEsta es la información:\n`,
+    previas: c === 'SUD' ? `Te paso el sorteo OFICIAL de la primera fase de la ${n}. Devolveme SOLO los 16 cruces en el orden oficial, uno por renglón, con el equipo que es local en la IDA primero, debajo de este título:\nPrimera fase:\nClub A - Club B\nSin texto antes ni después.\nEste es el sorteo:\n`
+      : `Te paso el sorteo OFICIAL de las fases previas de la ${n}. Devolveme SOLO este formato, con los cruces en el orden oficial (serie 1, 2, 3...) y el equipo que es local en la IDA primero:\nFase 1:\nClub A - Club B\nFase 2:\nClub A - Club B\n(si un lugar es el ganador de una serie anterior, escribí por ejemplo «Ganador F1-2»)\nFase 3:\nGanador F2-1 - Ganador F2-8\nSin texto antes ni después.\nEste es el sorteo:\n`,
+    grupos: `Te paso el sorteo OFICIAL de la fase de grupos de la ${n}. Devolveme SOLO los 8 grupos, uno por renglón, en el orden del bombo (1 a 4), con este formato exacto:\nA: Club 1, Club 2, Club 3, Club 4\nUsá el nombre completo y habitual de cada club. Sin texto antes ni después.\nEste es el sorteo:\n`,
+    playoffs: `Te paso los cruces OFICIALES de los playoffs de la ${n}. Devolveme SOLO los 8 cruces en el orden oficial, uno por renglón, con el equipo que es local en la IDA primero:\nClub A - Club B\nSin texto antes ni después.\nEstos son los cruces:\n`,
+    octavos: `Te paso el cuadro OFICIAL de los octavos de final de la ${n}. Devolveme SOLO los 8 cruces, uno por renglón, EN EL ORDEN DEL CUADRO (así los ganadores de los cruces 1 y 2 se enfrentan en cuartos, los de 3 y 4, y así), con el equipo que es local en la IDA primero:\nClub A - Club B\n${c === 'SUD' ? '(si un lugar es el ganador de un playoff todavía no jugado, escribí por ejemplo «Ganador PO-3»)\n' : ''}Sin texto antes ni después.\nEste es el cuadro:\n` }[k]; };
+function adminConm(c) { const of = S.fxOf[c] || {}, CP = D.copas[c], est = x => x ? '<span class="tag ok">CARGADO</span>' : '<span class="tag au">PENDIENTE</span>';
   const bloque = (k, t, ph, estado, rows) => `<div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0 0 6px">${t} ${estado}</h3>
-    <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_LIB[k])}">Copiar texto para la IA</button>
-    <textarea id="lib_${k}" rows="${rows}" style="margin-top:8px" placeholder="${esc(ph)}"></textarea>
-    <button class="btn sp" style="margin-top:8px" data-act="admLIB" data-k="${k}">Revisar</button><div id="libOut_${k}"></div></div>`;
-  return `<div class="card au"><h3>Libertadores (admin)</h3><p class="small muted">Con cada sorteo: copiá el texto para la IA, pegalo en ChatGPT, Gemini o Claude junto con el sorteo oficial (texto o foto) y pegá acá lo que te devuelve. Tablón reconoce los clubes; los que no conoce los agrega solo.</p>
-    ${bloque('clasif', '1 · Completar clasificados', 'Argentina 2: River Plate', Object.keys(of.clasif || {}).length ? `<span class="tag ok">${Object.keys(of.clasif).length} CARGADOS</span>` : '', 3)}
-    ${bloque('previas', '2 · Fases previas', 'Fase 1:\nRecoleta - Melgar\nFase 2:\n...', est(of.previas), 6)}
-    ${bloque('grupos', '3 · Grupos', 'A: Palmeiras, Colo-Colo, Junior, Metropolitanos', est(of.grupos), 6)}
-    ${bloque('octavos', '4 · Octavos', 'Club A - Club B', est(of.octavos), 5)}
-    <p class="tiny muted" style="margin-top:10px">Los resultados se cargan tocando cada partido (ida y vuelta por separado). En la vuelta, si empatan en el global, elegí quién ganó por penales.</p></div>${escudosLIB()}`; }
-function escudosLIB() { const of = S.fxOf.LIB || {}, ids = [...new Set(cupoEf().map(k => k.club).filter(Boolean).concat(Object.values(LIBD.candidatos).flat(), (of.equipos || []).map(t => t.id)))].filter(id => club(id).pais);
+    <button class="btn sm" data-act="copiar" data-t="${esc(promptConm(c, k))}">Copiar texto para la IA</button>
+    <textarea id="cm_${c}_${k}" rows="${rows}" style="margin-top:8px" placeholder="${esc(ph)}"></textarea>
+    <button class="btn sp" style="margin-top:8px" data-act="admConm" data-c="${c}" data-k="${k}">Revisar</button><div id="cmOut_${c}_${k}"></div></div>`;
+  let n = 1;
+  return `<div class="card au"><h3>${esc(CP.nombre)} (admin)</h3><p class="small muted">Con cada sorteo: copiá el texto para la IA, pegalo en ChatGPT, Gemini o Claude junto con el sorteo oficial (texto o foto) y pegá acá lo que te devuelve. Tablón reconoce los clubes; los que no conoce los agrega solo.</p>
+    ${bloque('clasif', (n++) + ' · Completar clasificados', 'Argentina 2: River Plate', Object.keys(of.clasif || {}).length ? `<span class="tag ok">${Object.keys(of.clasif).length} CARGADOS</span>` : '', 3)}
+    ${bloque('previas', (n++) + (c === 'SUD' ? ' · Primera fase' : ' · Fases previas'), c === 'SUD' ? 'Primera fase:\nClub A - Club B' : 'Fase 1:\nRecoleta - Melgar\nFase 2:\n...', est(of.previas), 6)}
+    ${bloque('grupos', (n++) + ' · Grupos', 'A: Club, Club, Club, Club', est(of.grupos), 6)}
+    ${CP.conPlayoffs ? bloque('playoffs', (n++) + ' · Playoffs', 'Club A - Club B', est(of.playoffs), 5) : ''}
+    ${bloque('octavos', (n++) + ' · Octavos', 'Club A - Club B', est(of.octavos), 5)}
+    <p class="tiny muted" style="margin-top:10px">Los resultados se cargan tocando cada partido (ida y vuelta por separado). En la vuelta, si empatan en el global, elegí quién ganó por penales.</p></div>${escudosConm(c)}`; }
+function escudosConm(c) { const of = S.fxOf[c] || {}, ids = [...new Set(cupoEf(c).map(k => k.club).filter(Boolean).concat(Object.values(D.copas[c].candidatos).flat(), (of.equipos || []).map(t => t.id)))].filter(id => club(id).pais);
   return `<div class="card au"><h3>Escudos de clubes de otros países (admin)</h3><p class="small muted">Los argentinos usan el escudo de su liga. Subí varias imágenes juntas (nombradas como el club) o tocá un lugar.</p>
     <input type="file" accept="image/*" multiple data-ch="escFiles" data-c="LIB" style="margin-top:8px"><div id="escOut"></div>
     <div class="escgrid">${ids.map(club).map(t => { const e = escudo(t.id); return `<label class="escit" title="${esc(t.n)}">${e ? `<img src="${e}" alt="">` : `<span>${esc(t.c)}</span>`}<input type="file" accept="image/*" data-ch="escUno" data-id="${t.id}" data-c="LIB" hidden></label>`; }).join('')}</div></div>`; }
 /* Reconoce un club por nombre entre todos los conocidos; si no, lo crea (con país si se sabe) */
 function clubPorNombre(n, nuevos, pais) {
   const pool = Object.values(Object.assign({}, BASE, extra())), exacto = pool.find(t => M.norm(t.n) === M.norm(n) || M.norm(corto(t)) === M.norm(n));
-  let t = exacto || buscarClub(n, pool) || nuevos.find(x => M.norm(x.n) === M.norm(n));
+  const VAC = new Set(['club','atletico','deportivo','sporting','sport','fc','cd','ca','de','del','la','el','y','sc','cf','union','real','universidad']);
+  const pal = x => M.norm(x).split(' ').filter(w => w.length > 2 && !VAC.has(w));
+  let t = exacto || nuevos.find(x => M.norm(x.n) === M.norm(n));
+  if (!t) { const cand = buscarClub(n, pool), pn = pal(n); if (cand && pn.length && pal(cand.n).some(w => pn.includes(w))) t = cand; }  // parecido solo si comparten una palabra que importa
   if (!t) { t = { id: M.norm(n).replace(/ /g, '-'), n: n.trim(), c: n.replace(/\(.*\)/, '').trim().slice(0, 3).toUpperCase(), r: 66, e: '', pais: pais || 'INT' }; nuevos.push(t); }
   return t.id;
 }
-function revisarLIB(k, txt) {
-  const of = S.fxOf.LIB || {}, nuevos = (of.equipos || []).slice(), errores = [], lineas = txt.split(/\n/).map(l => l.trim()).filter(Boolean), out = {};
-  const refO = n => { const m = /^ganador\s*(f[123])\s*[-–·\s]\s*(\d+)$/i.exec(n.trim()); return m ? 'W:' + m[1].toUpperCase() + '-' + m[2] : null; };
-  const par = (l, i) => { const x = l.replace(/^\s*\d+[.)-]?\s*/, '').split(/\s+(?:-|–|—|vs\.?)\s+/i).map(y => y.trim()); if (x.length !== 2) { errores.push(`No entiendo «${l}».`); return null; }
+function revisarConm(c, k, txt) {
+  const CP = D.copas[c], of = S.fxOf[c] || {}, nuevos = (of.equipos || []).slice(), errores = [], lineas = txt.split(/\n/).map(l => l.trim()).filter(Boolean), out = {};
+  const refO = n => { const m = /^ganador\s*(f[123]|po|p)\s*[-–·\s]\s*(\d+)$/i.exec(n.trim()); return m ? 'W:' + m[1].toUpperCase() + '-' + m[2] : null; };
+  const par = l => { const x = l.replace(/^\s*\d+[.)-]?\s*/, '').split(/\s+(?:-|–|—|vs\.?)\s+/i).map(y => y.trim()); if (x.length !== 2) { errores.push(`No entiendo «${l}».`); return null; }
     return x.map(n => refO(n) || clubPorNombre(n, nuevos)); };
   if (k === 'clasif') { out.clasif = Object.assign({}, of.clasif || {});
     lineas.forEach(l => { const m = /^(.+?)\s*:\s*(.+)$/.exec(l); if (!m) return errores.push(`No entiendo «${l}».`);
-      const cupo = LIBD.cupos.find(c => M.norm(c.k) === M.norm(m[1]).replace(/ /g, '') || M.norm(c.t.split('·')[0]) === M.norm(m[1]));
+      const cupo = CP.cupos.find(q => M.norm(q.k) === M.norm(m[1]).replace(/ /g, '') || M.norm(q.t.split('·')[0]) === M.norm(m[1]));
       if (!cupo) return errores.push(`No reconozco el cupo «${m[1]}».`); out.clasif[cupo.k] = clubPorNombre(m[2], nuevos, cupo.pais === 'CON' ? null : cupo.pais); }); }
-  if (k === 'previas') { const pv = { F1: [], F2: [], F3: [] }; let cur = null;
-    lineas.forEach(l => { const h = /^fase\s*([123])\s*:?$/i.exec(l); if (h) { cur = 'F' + h[1]; return; } if (!cur) return errores.push('Falta el título «Fase 1:» antes de los cruces.'); const x = par(l); if (x) pv[cur].push(x); });
-    [['F1', 3], ['F2', 8], ['F3', 4]].forEach(([f, n]) => { if (pv[f].length && pv[f].length !== n) errores.push(`La ${f.replace('F', 'Fase ')} tiene ${pv[f].length} cruces y son ${n}.`); });
+  if (k === 'previas') { const pv = {}; CP.previas.forEach(([f]) => pv[f] = []); let cur = CP.previas.length === 1 ? CP.previas[0][0] : null;
+    lineas.forEach(l => { const h = /^fase\s*([123])\s*:?$/i.exec(l); if (h) { cur = 'F' + h[1]; return; } if (/^primera\s*fase\s*:?$/i.test(l)) { cur = 'P'; return; }
+      if (!cur || !pv[cur]) return errores.push('Falta el título de la fase («Fase 1:») antes de los cruces.'); const x = par(l); if (x) pv[cur].push(x); });
+    CP.previas.forEach(([f, n2, t]) => { if (pv[f].length && pv[f].length !== n2) errores.push(`${t.split('·')[0].trim()}: hay ${pv[f].length} cruces y son ${n2}.`); });
     out.previas = pv; }
   if (k === 'grupos') { const gr = {};
     lineas.forEach(l => { const m = /^(?:grupo\s*)?([A-H])\s*[:.-]\s*(.+)$/i.exec(l); if (!m) return errores.push(`No entiendo «${l}».`);
@@ -790,12 +813,12 @@ function revisarLIB(k, txt) {
     if (Object.keys(gr).length !== 8) errores.push(`Hay ${Object.keys(gr).length} grupos y son 8.`);
     const todos = Object.values(gr).flat(); if (new Set(todos).size !== todos.length) errores.push('Hay un club repetido en dos grupos.');
     out.grupos = gr; }
-  if (k === 'octavos') { out.octavos = lineas.map(par).filter(Boolean); if (out.octavos.length !== 8) errores.push(`Hay ${out.octavos.length} cruces y son 8.`); }
+  if (k === 'playoffs' || k === 'octavos') { out[k] = lineas.map(par).filter(Boolean); if (out[k].length !== 8) errores.push(`Hay ${out[k].length} cruces y son 8.`); }
   const nombre = id => { const m = /^W:(.+)$/.exec(id); return m ? 'Ganador ' + m[1] : (nuevos.find(t => t.id === id) || club(id)).n; };
   const nuevosAhora = nuevos.filter(t => !(of.equipos || []).some(x => x.id === t.id));
   return { out, nuevos, nuevosAhora, errores, nombre };
 }
-let libPendiente = null;
+let conmPendiente = null;
 
 /* ===== Panel admin ===== */
 const PROMPT_FX = c => `Te paso el fixture OFICIAL de la ${D.comps[c].nombre} 2027 del fútbol argentino. Convertilo a JSON con EXACTAMENTE este formato y respondé SOLO con el JSON, sin texto antes ni después:
@@ -938,19 +961,19 @@ document.addEventListener('click', async e => {
         case 'admPromBorrar': if (confirmar('¿Borrar la base de promedios?')) { await S.guardarPromedios('LPF', null); render(); } return;
         case 'instalar': if (P.instalar) { P.instalar.prompt(); P.instalar = null; } return cerrarSheet();
         case 'copaSel': P.copa = d.v; return render();
-        case 'libTab': P.libTab = d.v; return render();
-        case 'libGrupo': P.libGrupo = d.v; return render();
-        case 'admLIB': { const out = $('#libOut_' + d.k), x = revisarLIB(d.k, $('#lib_' + d.k).value); libPendiente = null;
+        case 'conmTab': P[d.c + 'Tab'] = d.v; return render();
+        case 'conmGrupo': P[d.c + 'Grupo'] = d.v; return render();
+        case 'admConm': { const out = $(`#cmOut_${d.c}_${d.k}`), x = revisarConm(d.c, d.k, $(`#cm_${d.c}_${d.k}`).value); conmPendiente = null;
           if (x.errores.length) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${x.errores.map(esc).join('<br>')}</div>`; return; }
-          libPendiente = x; const o = x.out, n = x.nombre;
+          conmPendiente = Object.assign(x, { c: d.c }); const o = x.out, n = x.nombre, pares = v => v.map(([a, b], i) => `${i + 1}. ${esc(n(a))} – ${esc(n(b))}`).join('<br>');
           const prev = d.k === 'clasif' ? Object.entries(o.clasif).map(([k, id]) => `${esc(k)}: ${esc(n(id))}`).join('<br>')
-            : d.k === 'previas' ? Object.entries(o.previas).filter(([, v]) => v.length).map(([f, v]) => `<b>${f}</b><br>` + v.map(([a, b], i) => `${i + 1}. ${esc(n(a))} – ${esc(n(b))}`).join('<br>')).join('<br>')
+            : d.k === 'previas' ? Object.entries(o.previas).filter(([, v]) => v.length).map(([f, v]) => `<b>${f}</b><br>` + pares(v)).join('<br>')
             : d.k === 'grupos' ? Object.entries(o.grupos).sort().map(([g, v]) => `<b>${g}</b>: ${v.map(id => esc(n(id))).join(', ')}`).join('<br>')
-            : o.octavos.map(([a, b], i) => `${i + 1}. ${esc(n(a))} – ${esc(n(b))}`).join('<br>');
+            : pares(o[d.k]);
           out.innerHTML = `<div class="small" style="margin-top:8px">${prev}</div>${x.nuevosAhora.length ? `<div class="small" style="color:var(--au2);margin-top:6px">Clubes nuevos (se agregan): ${esc(x.nuevosAhora.map(t => t.n).join(', '))}</div>` : ''}
-            <button class="btn fill block" style="margin-top:8px" data-act="admLIBOk">Guardar</button>`; return; }
-        case 'admLIBOk': { if (!libPendiente) return; const of = Object.assign({}, S.fxOf.LIB || {}, libPendiente.out, { equipos: libPendiente.nuevos, ts: Date.now() });
-          await S.guardarFixture('LIB', of); libPendiente = null; toast('Libertadores actualizada'); return render(); }
+            <button class="btn fill block" style="margin-top:8px" data-act="admConmOk">Guardar</button>`; return; }
+        case 'admConmOk': { if (!conmPendiente) return; const c = conmPendiente.c, of = Object.assign({}, S.fxOf[c] || {}, conmPendiente.out, { equipos: conmPendiente.nuevos, ts: Date.now() });
+          await S.guardarFixture(c, of); conmPendiente = null; toast(D.copas[c].nombre + ' actualizada'); return render(); }
         case 'copaTab': P.copaTab = d.v; return render();
         case 'copaRonda': P.copaRonda = d.v; return render();
         case 'copaVista': P.copaVista = d.v; return render();

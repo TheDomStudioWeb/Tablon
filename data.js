@@ -136,7 +136,22 @@ const EXTRANJEROS = [
  X('palmeiras','Palmeiras','PAL','BRA','São Paulo',['#006437','#FFFFFF'],84), X('flamengo','Flamengo','FLA','BRA','Río de Janeiro',['#C8102E','#0A0A0A'],85),
  X('fluminense','Fluminense','FLU','BRA','Río de Janeiro',['#7A1E3A','#00843D'],80), X('cruzeiro','Cruzeiro','CRU','BRA','Belo Horizonte',['#1B3A8C','#FFFFFF'],79),
  X('bahia','Bahia','BAH','BRA','Salvador',['#1B3A8C','#D50A1E'],77), X('athletico-pr','Athletico Paranaense','CAP','BRA','Curitiba',['#D50A1E','#0A0A0A'],77),
- X('gremio','Grêmio','GRE','BRA','Porto Alegre',['#4DA6E0','#0A0A0A'],77),
+ X('gremio','Grêmio','GRE','BRA','Porto Alegre',['#4DA6E0','#0A0A0A'],77), X('santos','Santos','SAN','BRA','Santos',['#FFFFFF','#0A0A0A'],76),
+ X('bragantino','Red Bull Bragantino','RBB','BRA','Bragança Paulista',['#FFFFFF','#D50A1E'],75), X('vasco','Vasco da Gama','VAS','BRA','Río de Janeiro',['#0A0A0A','#FFFFFF'],75),
+ X('atl-mineiro','Atlético Mineiro','CAM','BRA','Belo Horizonte',['#0A0A0A','#FFFFFF'],77), X('sao-paulo','São Paulo','SPA','BRA','São Paulo',['#D50A1E','#0A0A0A'],77),
+ X('corinthians','Corinthians','COR','BRA','São Paulo',['#0A0A0A','#FFFFFF'],76), X('coritiba','Coritiba','CFC','BRA','Curitiba',['#00843D','#FFFFFF'],71),
+ X('the-strongest','The Strongest','STR','BOL','La Paz',['#F6C500','#0A0A0A'],67), X('real-potosi','Real Potosí','RPO','BOL','Potosí',null,62),
+ X('u-catolica-ch','Universidad Católica (Chile)','UCC','CHI','Santiago',['#FFFFFF','#1B3A8C'],70),
+ X('america-cali','América de Cali','AME','COL','Cali',['#D50A1E','#FFFFFF'],70), X('santa-fe','Independiente Santa Fe','SFE','COL','Bogotá',['#D50A1E','#FFFFFF'],69),
+ X('libertad-ec','Libertad (Ecuador)','LFC','ECU','Loja',null,62), X('guayaquil-city','Guayaquil City','GCI','ECU','Guayaquil',['#7CC0EA','#FFFFFF'],62),
+ X('ldu','Liga de Quito','LDU','ECU','Quito',['#FFFFFF','#1B2A6B'],74), X('aucas','Aucas','AUC','ECU','Quito',['#F6C500','#D50A1E'],65), X('barcelona-sc','Barcelona SC','BSC','ECU','Guayaquil',['#F6C500','#0A0A0A'],70),
+ X('trinidense','Sportivo Trinidense','TRI','PAR','Asunción',null,62), X('cerro-porteno','Cerro Porteño','CCP','PAR','Asunción',['#1B3A8C','#D50A1E'],71), X('guarani','Guaraní','GUA','PAR','Asunción',['#F6C500','#0A0A0A'],65),
+ X('garcilaso','Deportivo Garcilaso','DGA','PER','Cusco',['#7CC0EA','#FFFFFF'],63), X('sporting-cristal','Sporting Cristal','SCR','PER','Lima',['#7CC0EA','#FFFFFF'],69),
+ X('cusco','Cusco FC','CUS','PER','Cusco',null,62), X('cienciano','Cienciano','CIE','PER','Cusco',['#D50A1E','#FFFFFF'],64),
+ X('wanderers','Montevideo Wanderers','MWA','URU','Montevideo',['#0A0A0A','#FFFFFF'],64), X('maldonado','Deportivo Maldonado','MAL','URU','Maldonado',['#D50A1E','#00843D'],62),
+ X('racing-uy','Racing (Uruguay)','RAC','URU','Montevideo',['#00843D','#FFFFFF'],62), X('nacional-uy','Nacional (Uruguay)','NAC','URU','Montevideo',['#FFFFFF','#1B3A8C'],73), X('albion','Albion','ALB','URU','Montevideo',null,60),
+ X('puerto-cabello','Academia Puerto Cabello','APC','VEN','Puerto Cabello',null,61), X('portuguesa-ve','Portuguesa (Venezuela)','POR','VEN','Acarigua',null,60),
+ X('u-central-ve','Universidad Central','UCV','VEN','Caracas',null,60), X('est-merida','Estudiantes de Mérida','EME','VEN','Mérida',null,60),
  X('bolivar','Bolívar','BOL','BOL','La Paz',['#7CC0EA','#FFFFFF'],68), X('always-ready','Always Ready','ALW','BOL','El Alto',['#D50A1E','#FFFFFF'],66),
  X('colo-colo','Colo-Colo','COL','CHI','Santiago',['#FFFFFF','#0A0A0A'],72), X('u-chile','Universidad de Chile','UCH','CHI','Santiago',['#1B3A8C','#D50A1E'],72),
  X('coquimbo','Coquimbo Unido','COQ','CHI','Coquimbo',['#F6C500','#0A0A0A'],68),
@@ -160,11 +175,11 @@ const CUPOS_LIB = [
  K('CON1','CON','Campeón Libertadores 2026','G','palmeiras'), K('CON2','CON','Campeón Sudamericana 2026','G','boca'),
  K('ARG1','ARG','Argentina 1 · campeón del Apertura','G','belgrano'), K('ARG2','ARG','Argentina 2 · campeón del Clausura','G',null,'Sale de la final del Clausura (Rosario Central – River).'),
  K('ARG3','ARG','Argentina 3 · Copa Argentina','G','platense','Lugar liberado por Boca, campeón de la Copa.'), K('ARG4','ARG','Argentina 4 · Tabla Anual','G',null,'Rosario Central o Argentinos Juniors.'),
- K('ARG5','ARG','Argentina 5 · Tabla Anual','G',null,'Argentinos Juniors o Independiente Rivadavia.'), K('ARG6','ARG','Argentina 6 · Tabla Anual','F2',null,'Independiente Rivadavia u otro, según el Clausura.'),
- K('BRA1','BRA','Brasil 1','G','flamengo'), K('BRA2','BRA','Brasil 2','G','fluminense'), K('BRA3','BRA','Brasil 3','G','cruzeiro'),
- K('BRA4','BRA','Brasil 4','G',null,'Bahia o Athletico Paranaense.'), K('BRA5','BRA','Brasil 5 · Copa de Brasil','G',null,'Grêmio, si mantiene la categoría.'),
- K('BRA6','BRA','Brasil 6','F2',null,'Bahia o Athletico Paranaense.'), K('BRA7','BRA','Brasil 7','F2',null,'A definir entre Bahia, Athletico Paranaense y Grêmio.'),
- K('BOL1','BOL','Bolivia 1','G',null,'Bolívar o Always Ready.'), K('BOL2','BOL','Bolivia 2','G',null,'Bolívar o Always Ready.'), K('BOL3','BOL','Bolivia 3 · Copa Bolivia','F2',null), K('BOL4','BOL','Bolivia 4','F1',null,'3.º de la Primera División.'),
+ K('ARG5','ARG','Argentina 5 · Tabla Anual','G',null,'Argentinos Juniors o Independiente Rivadavia.'), K('ARG6','ARG','Argentina 6 · Tabla Anual','F2',null,'Independiente Rivadavia, o Gimnasia (LP) si Rosario Central gana el Clausura.'),
+ K('BRA1','BRA','Brasil 1 · campeón','G','flamengo'), K('BRA2','BRA','Brasil 2','G','cruzeiro'), K('BRA3','BRA','Brasil 3','G','fluminense'),
+ K('BRA4','BRA','Brasil 4','G','bahia'), K('BRA5','BRA','Brasil 5 · Copa de Brasil','G','gremio'),
+ K('BRA6','BRA','Brasil 6','F2','athletico-pr'), K('BRA7','BRA','Brasil 7','F2','santos'),
+ K('BOL1','BOL','Bolivia 1','G',null,'Bolívar o Always Ready.'), K('BOL2','BOL','Bolivia 2','G',null,'Bolívar o Always Ready.'), K('BOL3','BOL','Bolivia 3','F2',null,'The Strongest ya está clasificado; falta definir su lugar.'), K('BOL4','BOL','Bolivia 4','F1',null,'Último lugar de Bolivia, todavía abierto.'),
  K('CHI1','CHI','Chile 1','G','colo-colo'), K('CHI2','CHI','Chile 2','G','u-chile'), K('CHI3','CHI','Chile 3 · Copa de la Liga','F2','coquimbo'), K('CHI4','CHI','Chile 4 · Serie Pre-Libertadores','F2',null),
  K('COL1','COL','Colombia 1','G','junior'), K('COL2','COL','Colombia 2 · campeón del Finalización','G',null), K('COL3','COL','Colombia 3 · reclasificación','F2',null,'Atlético Nacional es Colombia 2 o 3.'), K('COL4','COL','Colombia 4 · reclasificación','F2',null),
  K('ECU1','ECU','Ecuador 1','G','idv'), K('ECU2','ECU','Ecuador 2','G','macara'), K('ECU3','ECU','Ecuador 3','F2',null,'Universidad Católica es Ecuador 3 o 4.'), K('ECU4','ECU','Ecuador 4 · Copa Ecuador','F1',null),
@@ -174,10 +189,27 @@ const CUPOS_LIB = [
  K('VEN1','VEN','Venezuela 1','G',null,'Carabobo o Deportivo Táchira.'), K('VEN2','VEN','Venezuela 2','G','metropolitanos'), K('VEN3','VEN','Venezuela 3','F2',null,'Carabobo o Deportivo Táchira.'), K('VEN4','VEN','Venezuela 4','F1','la-guaira')
 ];
 /* Ya clasificados con el lugar exacto por definir (se muestran como candidatos) */
-const CANDIDATOS_LIB = { ARG2:['central','river'], ARG4:['central','argentinos'], ARG5:['argentinos','ind-rivadavia'], ARG6:['ind-rivadavia'],
-  BRA4:['bahia','athletico-pr'], BRA5:['gremio'], BRA6:['bahia','athletico-pr'], BRA7:['bahia','athletico-pr','gremio'], BOL1:['bolivar','always-ready'], BOL2:['bolivar','always-ready'],
+const CANDIDATOS_LIB = { ARG2:['central','river'], ARG4:['central','argentinos'], ARG5:['argentinos','ind-rivadavia'], ARG6:['ind-rivadavia','gimnasia-lp'],
+  BOL1:['bolivar','always-ready'], BOL2:['bolivar','always-ready'], BOL3:['the-strongest'],
   COL2:['atl-nacional'], COL3:['atl-nacional'], ECU3:['u-catolica-ec'], ECU4:['u-catolica-ec'], PER1:['alianza-lima'], PER2:['alianza-lima','universitario','sport-huancayo'], PER3:['universitario','sport-huancayo'],
   URU1:['penarol','liverpool-uy'], URU2:['penarol','liverpool-uy'], VEN1:['carabobo','tachira'], VEN3:['carabobo','tachira'] };
+/* Cupos de la Sudamericana 2027 (estado al 08/12/2026). Argentina y Brasil entran a grupos; el resto, a la Primera fase (cruces entre clubes del mismo país) */
+const CUPOS_SUD = [
+ K('ARG1','ARG','Argentina 1','G',null,'Vélez o Gimnasia (LP), según el Clausura.'), K('ARG2','ARG','Argentina 2','G',null,'Vélez o River.'), K('ARG3','ARG','Argentina 3','G',null,'River o Instituto.'),
+ K('ARG4','ARG','Argentina 4','G',null,'Instituto o Lanús.'), K('ARG5','ARG','Argentina 5','G',null,'Lanús o Estudiantes (LP).'), K('ARG6','ARG','Argentina 6','G',null,'Estudiantes (LP), o Barracas Central si se libera un lugar.'),
+ K('BRA1','BRA','Brasil 1','G','bragantino'), K('BRA2','BRA','Brasil 2','G','vasco'), K('BRA3','BRA','Brasil 3','G','atl-mineiro'), K('BRA4','BRA','Brasil 4','G','sao-paulo'), K('BRA5','BRA','Brasil 5','G','corinthians'), K('BRA6','BRA','Brasil 6','G','coritiba'),
+ K('BOL1','BOL','Bolivia 1','P',null,'Real Potosí, o The Strongest si no entra a la Libertadores.'), K('BOL2','BOL','Bolivia 2','P',null,'4.º a 6.º de la Primera División.'), K('BOL3','BOL','Bolivia 3','P',null,'4.º a 6.º de la Primera División.'), K('BOL4','BOL','Bolivia 4','P',null,'4.º a 6.º de la Primera División.'),
+ K('CHI1','CHI','Chile 1','P',null,'4.º a 6.º de la Primera División.'), K('CHI2','CHI','Chile 2','P',null,'4.º a 6.º de la Primera División.'), K('CHI3','CHI','Chile 3','P',null,'4.º a 6.º de la Primera División.'), K('CHI4','CHI','Chile 4','P',null,'Perdedor de la serie Pre-Libertadores.'),
+ K('COL1','COL','Colombia 1 · Copa Colombia','P',null), K('COL2','COL','Colombia 2','P',null,'América de Cali o Independiente Santa Fe.'), K('COL3','COL','Colombia 3','P',null,'América de Cali o Independiente Santa Fe.'), K('COL4','COL','Colombia 4','P',null),
+ K('ECU1','ECU','Ecuador 1','P',null,'Liga de Quito, Aucas o Barcelona.'), K('ECU2','ECU','Ecuador 2','P',null,'Liga de Quito, Aucas o Barcelona.'), K('ECU3','ECU','Ecuador 3','P','libertad-ec'), K('ECU4','ECU','Ecuador 4','P','guayaquil-city'),
+ K('PAR1','PAR','Paraguay 1','P',null,'4.º a 7.º de la tabla acumulada.'), K('PAR2','PAR','Paraguay 2','P',null), K('PAR3','PAR','Paraguay 3','P',null), K('PAR4','PAR','Paraguay 4','P',null),
+ K('PER1','PER','Perú 1','P','garcilaso'), K('PER2','PER','Perú 2','P','sporting-cristal'), K('PER3','PER','Perú 3','P','cusco'), K('PER4','PER','Perú 4','P','cienciano'),
+ K('URU1','URU','Uruguay 1','P',null,'Racing, si no hay cambios.'), K('URU2','URU','Uruguay 2','P','maldonado'), K('URU3','URU','Uruguay 3','P',null,'Montevideo Wanderers o Nacional, según la Copa Uruguay.'), K('URU4','URU','Uruguay 4','P',null,'Montevideo Wanderers o Albion, según la Copa Uruguay.'),
+ K('VEN1','VEN','Venezuela 1','P','puerto-cabello'), K('VEN2','VEN','Venezuela 2','P','portuguesa-ve'), K('VEN3','VEN','Venezuela 3','P','u-central-ve'), K('VEN4','VEN','Venezuela 4','P','est-merida')
+];
+const CANDIDATOS_SUD = { ARG1:['velez','gimnasia-lp'], ARG2:['velez','river'], ARG3:['river','instituto'], ARG4:['instituto','lanus'], ARG5:['lanus','estudiantes'], ARG6:['estudiantes','barracas'],
+  BOL1:['real-potosi','the-strongest'], COL2:['america-cali','santa-fe'], COL3:['america-cali','santa-fe'], ECU1:['ldu','aucas','barcelona-sc'], ECU2:['ldu','aucas','barcelona-sc'],
+  PAR1:['trinidense','cerro-porteno','guarani'], PAR2:['trinidense','cerro-porteno','guarani'], CHI4:['u-catolica-ch'], URU1:['racing-uy'], URU3:['wanderers','nacional-uy'], URU4:['wanderers','albion'] };
 const LPF_2026 = LPF.filter(t => !t.ph && t.id !== 'godoy-cruz').map(t => t.id).concat(['aldosivi','estudiantes-rc']);
 const COPAS = {
   CA: { id:'CA', nombre:'Copa Argentina', corto:'Copa Arg.', edicion:2027,
@@ -199,7 +231,16 @@ const COPAS = {
     fechas:{ F1:['2027-02-02','2027-02-09'], F2:['2027-02-16','2027-02-23'], F3:['2027-03-02','2027-03-09'], G:['2027-04-06','2027-04-13','2027-04-27','2027-05-04','2027-05-18','2027-05-25'],
       O:['2027-08-10','2027-08-17'], Q:['2027-09-07','2027-09-14'], S:['2027-10-12','2027-10-19'], F:['2027-11-27'] },
     sorteos:'Sorteo de la fase de grupos: 17 de marzo de 2027. Sorteo de octavos: 2 de junio de 2027. Final: 27 de noviembre de 2027.',
-    cupos: CUPOS_LIB, candidatos: CANDIDATOS_LIB, paises: PAISES, extras: EXTRANJEROS }
+    cupos: CUPOS_LIB, candidatos: CANDIDATOS_LIB, paises: PAISES, extras: EXTRANJEROS,
+    previas:[['F1',3,'Fase 1 · 6 equipos'],['F2',8,'Fase 2 · 16 equipos'],['F3',4,'Fase 3 · 8 equipos']], conPlayoffs:false, finalSede:'' },
+  SUD: { id:'SUD', nombre:'Copa Sudamericana', corto:'Sudamericana', edicion:2027, tipo:'conmebol',
+    formato:'Primera fase: 32 equipos de 8 países (todos menos Argentina y Brasil) en 16 cruces de ida y vuelta entre clubes del mismo país; desde 2027 vuelve a ser ida y vuelta. Fase de grupos: los 16 ganadores, los 12 de Argentina y Brasil y los 4 perdedores de la Fase 3 de la Libertadores, en 8 grupos de 4. El 1.º de cada grupo va directo a octavos; el 2.º juega los playoffs contra uno de los 8 terceros de la Libertadores. Octavos, cuartos y semifinales a ida y vuelta; final única.',
+    premio:'El campeón va a la fase de grupos de la Libertadores 2028 y juega la Recopa Sudamericana.',
+    fechas:{ P:['2027-03-02','2027-03-09'], G:['2027-04-06','2027-04-13','2027-04-27','2027-05-04','2027-05-18','2027-05-25'], PO:['2027-07-20','2027-07-27'],
+      O:['2027-08-10','2027-08-17'], Q:['2027-09-07','2027-09-14'], S:['2027-10-12','2027-10-19'], F:['2027-11-20'] },
+    sorteos:'Primera fase: 2 de marzo de 2027. Sorteo de grupos: 17 de marzo. Playoffs: 20 de julio. Sorteo de octavos: 2 de junio. Final: 20 de noviembre de 2027 en el Estadio Ramón Tahuichi Aguilera (Santa Cruz de la Sierra, Bolivia).',
+    cupos: CUPOS_SUD, candidatos: CANDIDATOS_SUD, paises: PAISES, extras: [],
+    previas:[['P',16,'Primera fase · 32 equipos']], conPlayoffs:true, finalSede:'Estadio Ramón Tahuichi Aguilera, Santa Cruz de la Sierra' }
 };
 
 window.TABLON_DATA = {
