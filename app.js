@@ -165,7 +165,7 @@ V.inicio = () => {
   <div class="enlaces">
     <button data-go="campania">${ic('copa', 24)}<span class="sp"><b>Campaña DT ${S.premium ? '' : '<span class="tag au">PRO</span>'}</b><small>Llevá a tu club por todo el torneo.</small></span></button>
     <button data-go="clubes">${ic('escudo', 24)}<span class="sp"><b>Clubes</b><small>Apodos, fundación, estadios y su camino.</small></span></button>
-    <button data-go="copas">${ic('copa', 24)}<span class="sp"><b>Copa Argentina 2027</b><small>Los 64 clasificados y el cuadro.</small></span></button>
+    <button data-go="copas">${ic('copa', 24)}<span class="sp"><b>Copas 2027</b><small>Copa Argentina, Libertadores, Sudamericana y Supercopas.</small></span></button>
     <button data-go="canchas">${ic('cancha', 24)}<span class="sp"><b>Canchas</b><small>Sedes, capacidad y cómo llegar.</small></span></button>
   </div>
   ${firma()}`;
@@ -967,7 +967,7 @@ function render() {
   const vista = V[ruta] ? ruta : 'inicio';
   { const mc = S.miClub && club(S.miClub), ro = document.documentElement.style;  // la app se pone la camiseta de tu club
     ro.setProperty('--rayas', mc && mc.col ? `repeating-linear-gradient(90deg,${mc.col[0]} 0 6px,${mc.col[1]} 6px 12px)` : 'var(--au)'); }
-  $('#comps').innerHTML = COMPS.map(c => `<button class="chip ${P.comp === c ? 'on' : ''}" data-act="comp" data-c="${c}">${esc(D.comps[c].nombre)}</button>`).join('');
+  $('#comps').innerHTML = COMPS.map(c => `<button class="chip ${P.comp === c ? 'on' : ''}" data-act="comp" data-c="${c}"><span class="largo">${esc(D.comps[c].nombre)}</span><span class="corto">${esc(D.comps[c].corto || D.comps[c].nombre)}</span></button>`).join('') + `<button class="chip copas" data-go="copas">${ic('copa', 15)}Copas</button>`;
   $('#comps').style.display = ['partido','club','cuenta','dt','campania','formato','copas','serie'].includes(vista) ? 'none' : '';
   const idx = NAV.findIndex(x => x[0] === vista);
   $('#nav').innerHTML = `<i class="muesca" style="--i:${idx < 0 ? -9 : idx}"></i>` + NAV.map(([r, t, ic]) => `<button class="${vista === r ? 'on' : ''}" data-go="${r}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg>${t}</button>`).join('');
