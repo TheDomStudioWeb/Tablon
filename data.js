@@ -233,6 +233,21 @@ const COPAS = {
     sorteos:'Sorteo de la fase de grupos: 17 de marzo de 2027. Sorteo de octavos: 2 de junio de 2027. Final: 27 de noviembre de 2027.',
     cupos: CUPOS_LIB, candidatos: CANDIDATOS_LIB, paises: PAISES, extras: EXTRANJEROS,
     previas:[['F1',3,'Fase 1 · 6 equipos'],['F2',8,'Fase 2 · 16 equipos'],['F3',4,'Fase 3 · 8 equipos']], conPlayoffs:false, finalSede:'' },
+  AFA: { id:'AFA', nombre:'Supercopas y Recopas', corto:'Supercopas', edicion:2027,
+    /* tipo: final = partido único; serie = ida y vuelta; tri = triangular. 'W:TC' = ganador del Trofeo de Campeones */
+    items:[
+      { id:'TC', t:'Trofeo de Campeones 2026', tipo:'final', h:'belgrano', a:null, al:'Campeón del Clausura (Rosario Central o River)', d:'2026-12-19', s:'Estadio Mario Alberto Kempes', ci:'Córdoba', neutral:true,
+        desc:'El campeón del Apertura contra el campeón del Clausura. El ganador juega las dos Supercopas de 2027.' },
+      { id:'RC', t:'Recopa de Campeones 2027', tipo:'tri', eq:['estudiantes','central','boca'], d:null, s:'Estadio Único Diego Armando Maradona', ci:'La Plata', neutral:true,
+        desc:'Torneo nuevo de la AFA: un triangular entre el campeón de la Copa Argentina (Boca), el de la Supercopa Argentina (Estudiantes) y el de la Supercopa Internacional (Rosario Central). Se juega a mediados de enero de 2027; las fechas exactas no están confirmadas.',
+        regla:'No hay empates: si terminan iguales, penales. Ganar en los 90 minutos da 3 puntos, ganar por penales 2, perder por penales 1 y perder en los 90, 0. Desempate: diferencia de gol, goles a favor, menos goles en contra y fair play.' },
+      { id:'RS', t:'Recopa Sudamericana 2027', tipo:'serie', h:'boca', a:'palmeiras', d:['2027-02-17','2027-02-24'], sI:'La Bombonera', sV:'Allianz Parque',
+        desc:'El campeón de la Sudamericana (Boca) contra el de la Libertadores (Palmeiras). Ida en La Bombonera y vuelta en San Pablo: el campeón de la Libertadores define de local.' },
+      { id:'SA', t:'Supercopa Argentina 2027', tipo:'final', h:'W:TC', hl:'Ganador del Trofeo de Campeones', a:'boca', d:null, neutral:true,
+        desc:'El ganador del Trofeo de Campeones contra el campeón de la Copa Argentina 2026 (Boca). Partido único; fecha y sede a confirmar.' },
+      { id:'SI', t:'Supercopa Internacional 2027', tipo:'final', h:'boca', a:'W:TC', al:'Ganador del Trofeo de Campeones', d:null, neutral:true,
+        desc:'El Campeón de Liga 2026 (Boca, 1.º de la Tabla Anual) contra el ganador del Trofeo de Campeones. Partido único; si empatan, alargue y penales. Fecha y sede a confirmar.' }
+    ] },
   SUD: { id:'SUD', nombre:'Copa Sudamericana', corto:'Sudamericana', edicion:2027, tipo:'conmebol',
     formato:'Primera fase: 32 equipos de 8 países (todos menos Argentina y Brasil) en 16 cruces de ida y vuelta entre clubes del mismo país; desde 2027 vuelve a ser ida y vuelta. Fase de grupos: los 16 ganadores, los 12 de Argentina y Brasil y los 4 perdedores de la Fase 3 de la Libertadores, en 8 grupos de 4. El 1.º de cada grupo va directo a octavos; el 2.º juega los playoffs contra uno de los 8 terceros de la Libertadores. Octavos, cuartos y semifinales a ida y vuelta; final única.',
     premio:'El campeón va a la fase de grupos de la Libertadores 2028 y juega la Recopa Sudamericana.',

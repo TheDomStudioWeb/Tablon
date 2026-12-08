@@ -29,7 +29,7 @@ const CORTO = { 'Argentinos Juniors':'Argentinos', 'Atlético Tucumán':'Atl. Tu
   'San Martín (Formosa)':'San Martín (F)', 'Gimnasia y Esgrima (Chivilcoy)':'Gimnasia (Ch)', 'Sol de América (Formosa)':'Sol de América', 'Defensores de Belgrano (Villa Ramallo)':'Def. Belgrano (VR)',
   'Atenas (Río Cuarto)':'Atenas (RC)', 'Talleres (Remedios de Escalada)':'Talleres (RE)', 'Deportivo Camioneros':'Camioneros', 'Estudiantes (Río Cuarto)':'Estudiantes (RC)', 'Deportivo Madryn':'Madryn' };
 const corto = t => t.ph ? t.n.replace(/\s*\(.*\)$/, '') : (CORTO[t.n] || t.n);
-function extra() { const o = {}; COMPS.concat(['CA', 'LIB', 'SUD']).forEach(c => (S.fxOf[c]?.equipos || []).forEach(t => o[t.id] = t)); return o; }
+function extra() { const o = {}; COMPS.concat(['CA', 'LIB', 'SUD', 'AFA']).forEach(c => (S.fxOf[c]?.equipos || []).forEach(t => o[t.id] = t)); return o; }
 const _cache = {};
 function compE(c) {
   const base = D.comps[c], of = S.fxOf[c];
@@ -59,6 +59,7 @@ function buscarClub(q, pool) {
   return bs >= .5 ? best : null;
 }
 function buscarPartido(id) {
+  if (id.startsWith('AFA-')) { const K = cuadroAFA(), p = K.partidos.find(x => x.id === id); return p ? { c: 'AFA', p, f: p.d ? { d: p.d } : null, po: true } : null; }
   { const cc = id.split('-')[0]; if (esConm(cc)) { const L = cuadroConm(cc), todos = L.series.flatMap(x => [x.ida, x.vta]).concat(Object.values(L.grupos).flatMap(g => g.ps), [L.fin]);
     const p = todos.find(x => x.id === id); return p ? { c: cc, p, f: p.d ? { d: p.d } : null, po: true } : null; } }
   if (id.startsWith('CA-')) { for (const ps of cuadroCA().rondas) { const p = ps.find(x => x.id === id); if (p) return { c: 'CA', p, f: p.d ? { d: p.d } : null, po: true }; } return null; }
@@ -100,7 +101,7 @@ function filaPartido(p, c, opt = {}) {
     : r && r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : `<div class="vs">VS</div><div class="tiny muted">${esc(p.t || '')}</div>`;
   const z = opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
   return `<div class="pt" data-go="partido/${esc(p.id)}"><div class="eq${H.ph ? ' tbd' : ''}">${badge(H)}<b>${esc(corto(H))}</b></div><div class="mid">${mid}</div><div class="eq v${A.ph ? ' tbd' : ''}">${badge(A)}<b>${esc(corto(A))}</b></div>
-    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || esConm(c) ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : esc(p.s || H.e || '')}</div></div>`;
+    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || c === 'AFA' || esConm(c) ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : esc(p.s || H.e || '')}</div></div>`;
 }
 function avisoProv(c) {
   if (S.fxOf[c]) return '';
@@ -274,7 +275,7 @@ function lineaEventos(p, r) {
 
 V.partido = id => {
   const hit = buscarPartido(id); if (!hit) return '<div class="empty">No encontré ese partido.</div>';
-  const { c, p, f } = hit, H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id], comp = D.comps[c] || D.copas[c], copa = c === 'CA' || esConm(c), neutral = c === 'CA' || !!p.neutral;
+  const { c, p, f } = hit, H = club(p.h), A = club(p.a), r = (S.res[c] || {})[p.id], comp = D.comps[c] || D.copas[c], copa = c === 'CA' || c === 'AFA' || esConm(c), neutral = c === 'CA' || !!p.neutral;
   const est = neutral ? (p.s || 'Sede a confirmar') : (p.s || H.e), ciudad = neutral ? (p.ci || '') : (H.ci || '');
   const ult = id2 => { if (copa) return []; const out = []; fixture(c).fechas.forEach(ff => ff.ps.forEach(q => { const rr = (S.res[c] || {})[q.id]; if ((q.h === id2 || q.a === id2) && rr && rr.e === 'F') out.push(rr.l === rr.v ? 'E' : (rr.l > rr.v) === (q.h === id2) ? 'G' : 'P'); })); return out.slice(-5); };
   const pick = S.prode[p.id];
@@ -309,7 +310,7 @@ function adminPartido(c, p) {
   const detalle = e => e.t === 'c' ? (e.j ? ' · entra ' + esc(e.j) : '') + (e.js ? ', sale ' + esc(e.js) : '') : (e.j ? ' · ' + esc(e.j) : '');
   const lista = ev.length ? `<div class="evadm">${ev.map((e, i) => `<div class="row" style="justify-content:space-between;gap:8px"><span class="small">${e.m != null ? e.m + "' " : ''}${tipo(e)} · ${esc(e.q === 'l' ? H.c : A.c)}${detalle(e)}</span><button class="btn ghost sm" data-act="admEvDel" data-c="${c}" data-id="${p.id}" data-i="${i}" aria-label="Borrar evento">✕</button></div>`).join('')}</div>` : '<p class="tiny muted">Sin eventos cargados.</p>';
   return `<div class="card au"><h3>Cargar resultado (admin)</h3><div class="row"><input type="number" min="0" id="aL" value="${r.l ?? ''}" placeholder="${esc(H.c)}" inputmode="numeric"><span>–</span><input type="number" min="0" id="aV" value="${r.v ?? ''}" placeholder="${esc(A.c)}" inputmode="numeric"></div>
-  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-|^CA-|^(LIB|SUD)-.*-v$|^(LIB|SUD)-F$/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
+  <div class="row" style="margin-top:8px"><select id="aE">${sel([['F','Final'],['J','En juego'],['S','Suspendido']], r.e || 'F')}</select><input type="number" min="0" max="130" id="aMin" value="${r.min ?? ''}" placeholder="min." inputmode="numeric" style="max-width:88px">${/-(AP|CL)-|^CA-|^(LIB|SUD|AFA)-.*-v$|^(LIB|SUD)-F$|^AFA-(TC|SA|SI|RC-\d)$/.test(p.id) ? `<select id="aP">${sel([['','Sin penales'],['l','Penales: ' + H.c],['v','Penales: ' + A.c]], r.p || '')}</select>` : ''}</div>
   <div class="row" style="margin-top:10px"><button class="btn fill sm" data-act="admGuardar" data-c="${c}" data-id="${p.id}">Guardar</button><button class="btn sm ghost" data-act="admBorrar" data-c="${c}" data-id="${p.id}">Borrar resultado</button></div>
   <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px"><h3 style="margin:0 0 8px">Minuto a minuto</h3>${lista}
     <div class="row wrapf" style="margin-top:10px;gap:6px"><select id="evT">${sel([['g','Gol'],['y','Amarilla'],['r','Roja'],['c','Cambio']], 'g')}</select><select id="evQ">${sel([['l', H.c], ['v', A.c]], 'l')}</select><input type="number" min="0" max="130" id="evM" placeholder="min." inputmode="numeric" style="max-width:76px"><input type="text" id="evJ" placeholder="Jugador (o quién entra)" style="flex:1;min-width:120px"><input type="text" id="evJ2" placeholder="Sale (solo en cambios)" style="flex:1;min-width:120px"></div>
@@ -550,7 +551,7 @@ function idsCopa() { const nuevos = (S.fxOf.CA?.equipos || []).map(t => t.id);
   return CUP.cats.map(cat => ({ t: cat.t, ids: cat.ids.map(id => club(id).ph && nuevos.length ? nuevos.shift() : id) })); }
 V.copas = () => {
   const sel = P.copa || 'CA';
-  return `<div class="chips" style="margin:12px 0 0">${[['CA','Copa Argentina'],['LIB','Libertadores'],['SUD','Sudamericana']].map(([k, t]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="copaSel" data-v="${k}">${t}</button>`).join('')}</div>` + (esConm(sel) ? vistaConm(sel) : vistaCA());
+  return `<div class="chips" style="margin:12px 0 0">${[['CA','Copa Argentina'],['LIB','Libertadores'],['SUD','Sudamericana'],['AFA','Supercopas']].map(([k, t]) => `<button class="chip ${sel === k ? 'on' : ''}" data-act="copaSel" data-v="${k}">${t}</button>`).join('')}</div>` + (esConm(sel) ? vistaConm(sel) : sel === 'AFA' ? vistaAFA() : vistaCA());
 };
 function vistaCA() {
   const K = cuadroCA(), R = S.res.CA || {}, tab = P.copaTab || 'cuadro', cats = idsCopa(), todos = cats.flatMap(x => x.ids);
@@ -682,7 +683,7 @@ function cuadroConm(c) {
   const series = [...Object.values(previas).flat(), ...PO, ...O, ...Q, ...Sm];
   return _cache[k] = { previas, grupos, PO, O, Q, S: Sm, fin, series, campeon: fin.w, sorteoG: !!of.grupos, sorteoO: !!of.octavos, sorteoP: !!of.previas, sorteoPO: !!of.playoffs };
 }
-const buscarSerie = id => { const c = id.split('-')[0]; return esConm(c) ? cuadroConm(c).series.find(x => x.id === id) : null; };
+const buscarSerie = id => { const c = id.split('-')[0]; return esConm(c) ? cuadroConm(c).series.find(x => x.id === id) : c === 'AFA' ? cuadroAFA().series.find(x => x.id === id) : null; };
 function serieCard(p) { const sr = buscarSerie(p.serie); if (!sr) return '';
   const H = sr.h ? club(sr.h) : null, A = sr.a ? club(sr.a) : null, otra = p.id.endsWith('-i') ? sr.vta : sr.ida;
   return `<div class="card"><h3>La serie</h3><div class="row" style="justify-content:space-between"><b class="small">${H ? esc(corto(H)) : esc(sr.hl || 'A definir')}</b><span class="score">${sr.gh != null ? sr.gh + ' - ' + sr.ga : '—'}</span><b class="small">${A ? esc(corto(A)) : esc(sr.al || 'A definir')}</b></div>
@@ -819,6 +820,57 @@ function revisarConm(c, k, txt) {
   return { out, nuevos, nuevosAhora, errores, nombre };
 }
 let conmPendiente = null;
+
+/* ===== Supercopas y Recopas (AFA + Recopa Sudamericana) ===== */
+const AFAD = D.copas.AFA;
+function cuadroAFA() {
+  const of = S.fxOf.AFA || {}, R = S.res.AFA || {}, meta = of.meta || {}, set = of.set || {}, k = 'AFA' + (of.ts || 0) + M.hash(JSON.stringify(R));
+  if (_cache[k]) return _cache[k];
+  const W = {}, partidos = [], series = [], items = {};
+  const ref = (x, lbl) => { const m = /^W:(.+)$/.exec(x || ''); return m ? [W[m[1]] || null, lbl] : [x || null, lbl]; };
+  AFAD.items.forEach(it => {
+    const id = 'AFA-' + it.id;
+    if (it.tipo === 'final') { const [h, hl] = ref(set[it.id + '.h'] || it.h, it.hl), [a, al] = ref(set[it.id + '.a'] || it.a, it.al);
+      const p = Object.assign({ id, h, a, hl, al, d: it.d, s: it.s, ci: it.ci, ko: true, neutral: !!it.neutral, et: it.t }, meta[id] || {}); p.w = ganadorKO(p, R[id]); W[it.id] = p.w;
+      partidos.push(p); items[it.id] = { it, p, campeon: p.w }; }
+    if (it.tipo === 'serie') { const sr = serieKO(id, it.h, it.a, R, it.d[0], it.d[1], null, null, meta, it.t);
+      if (!meta[id + '-i']?.s) sr.ida.s = it.sI; if (!meta[id + '-v']?.s) sr.vta.s = it.sV; W[it.id] = sr.w;
+      partidos.push(sr.ida, sr.vta); series.push(sr); items[it.id] = { it, sr, campeon: sr.w }; }
+    if (it.tipo === 'tri') { const [A, B, Cc] = it.eq.map((x, i) => set[it.id + '.' + i] || x);
+      const m1 = Object.assign({ id: id + '-1', h: A, a: B, d: it.d, s: it.s, ci: it.ci, ko: true, neutral: true, et: it.t + ' · Partido 1' }, meta[id + '-1'] || {});
+      const w1 = ganadorKO(m1, R[m1.id]), l1 = w1 ? (w1 === A ? B : A) : null;
+      const m2 = Object.assign({ id: id + '-2', h: Cc, a: l1, al: 'Perdedor del partido 1', d: it.d, s: it.s, ci: it.ci, ko: true, neutral: true, et: it.t + ' · Partido 2' }, meta[id + '-2'] || {});
+      const m3 = Object.assign({ id: id + '-3', h: Cc, a: w1, al: 'Ganador del partido 1', d: it.d, s: it.s, ci: it.ci, ko: true, neutral: true, et: it.t + ' · Partido 3' }, meta[id + '-3'] || {});
+      const tabla = [A, B, Cc].map(x => ({ id: x, pj: 0, pts: 0, gf: 0, gc: 0 }));
+      [m1, m2, m3].forEach(p => { const r = R[p.id]; if (!p.h || !p.a || !r || r.e !== 'F' || r.l == null) return;
+        const H = tabla.find(x => x.id === p.h), V = tabla.find(x => x.id === p.a); H.pj++; V.pj++; H.gf += r.l; H.gc += r.v; V.gf += r.v; V.gc += r.l;
+        if (r.l !== r.v) { (r.l > r.v ? H : V).pts += 3; } else if (r.p) { (r.p === 'l' ? H : V).pts += 2; (r.p === 'l' ? V : H).pts += 1; } });
+      tabla.forEach(x => x.dg = x.gf - x.gc); tabla.sort((a, b) => b.pts - a.pts || b.dg - a.dg || b.gf - a.gf || a.gc - b.gc);
+      const listo = [m1, m2, m3].every(p => R[p.id]?.e === 'F');
+      partidos.push(m1, m2, m3); items[it.id] = { it, ps: [m1, m2, m3], tabla, campeon: listo ? tabla[0].id : null }; }
+  });
+  return _cache[k] = { partidos, series, items };
+}
+function vistaAFA() {
+  const K = cuadroAFA(), R = S.res.AFA || {};
+  const cards = AFAD.items.map(it => { const x = K.items[it.id], camp = x.campeon ? club(x.campeon) : null;
+    let cuerpo = '';
+    if (it.tipo === 'final') cuerpo = filaPartido(x.p, 'AFA');
+    if (it.tipo === 'serie') cuerpo = `<div class="series">${filaSerie(x.sr)}</div>`;
+    if (it.tipo === 'tri') cuerpo = `<table class="tb" style="margin-bottom:8px"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PJ</th><th>DG</th><th>PTS</th></tr></thead><tbody>
+      ${x.tabla.map((r, i) => { const t = club(r.id); return `<tr data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(corto(t))}</span></div></td><td>${r.pj}</td><td>${r.dg > 0 ? '+' : ''}${r.dg}</td><td class="pts">${r.pts}</td></tr>`; }).join('')}</tbody></table>
+      ${x.ps.map(p => filaPartido(p, 'AFA')).join('')}<p class="tiny muted" style="margin-top:8px">${esc(it.regla)}</p>`;
+    return `<div class="card"><h3>${esc(it.t)}</h3><p class="small muted" style="margin:-2px 0 8px">${esc(it.desc)}</p>${cuerpo}
+      ${camp ? `<div class="row" style="margin-top:10px;gap:8px">${badge(camp)}<b>Campeón: ${esc(camp.n)}</b></div>` : ''}</div>`; }).join('');
+  return `<div class="hero" style="margin-top:12px"><div class="kick">Supercopas y Recopas</div><p class="small muted" style="margin-top:8px">Las finales entre campeones: el Trofeo de Campeones, la nueva Recopa de Campeones, la Recopa Sudamericana y las dos Supercopas de 2027.</p></div>
+  ${cards}${S.admin ? adminAFA() : ''}${firma()}`;
+}
+function adminAFA() { const of = S.fxOf.AFA || {}, set = of.set || {};
+  const huecos = AFAD.items.flatMap(it => it.tipo === 'final' ? [['h', it.h, it.hl], ['a', it.a, it.al]].filter(([, v]) => !v).map(([k, , l]) => [it.id + '.' + k, it.t + ': ' + l]) : []);
+  const ops = v => '<option value="">A definir</option>' + COMPS.map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => !t.ph).map(t => `<option value="${t.id}"${t.id === v ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
+  return `<div class="card au"><h3>Supercopas (admin)</h3>${huecos.length ? `<p class="small muted">Completá los lugares que todavía no tienen equipo:</p>${huecos.map(([k, l]) => `<label class="small" style="display:block;margin-top:8px">${esc(l)}<select data-afa="${k}">${ops(set[k])}</select></label>`).join('')}
+    <button class="btn fill sm" style="margin-top:10px" data-act="admAFA">Guardar</button>` : '<p class="small muted">No hay lugares pendientes.</p>'}
+    <p class="tiny muted" style="margin-top:8px">Los resultados, las fechas y las sedes se cargan tocando cada partido. En las finales, si empatan, elegí quién ganó por penales.</p></div>`; }
 
 /* ===== Panel admin ===== */
 const PROMPT_FX = c => `Te paso el fixture OFICIAL de la ${D.comps[c].nombre} 2027 del fútbol argentino. Convertilo a JSON con EXACTAMENTE este formato y respondé SOLO con el JSON, sin texto antes ni después:
@@ -961,6 +1013,8 @@ document.addEventListener('click', async e => {
         case 'admPromBorrar': if (confirmar('¿Borrar la base de promedios?')) { await S.guardarPromedios('LPF', null); render(); } return;
         case 'instalar': if (P.instalar) { P.instalar.prompt(); P.instalar = null; } return cerrarSheet();
         case 'copaSel': P.copa = d.v; return render();
+        case 'admAFA': { const of = Object.assign({}, S.fxOf.AFA || {}), set = Object.assign({}, of.set || {}); document.querySelectorAll('[data-afa]').forEach(el => { if (el.value) set[el.dataset.afa] = el.value; else delete set[el.dataset.afa]; });
+          of.set = set; of.ts = Date.now(); await S.guardarFixture('AFA', of); toast('Guardado'); return render(); }
         case 'conmTab': P[d.c + 'Tab'] = d.v; return render();
         case 'conmGrupo': P[d.c + 'Grupo'] = d.v; return render();
         case 'admConm': { const out = $(`#cmOut_${d.c}_${d.k}`), x = revisarConm(d.c, d.k, $(`#cm_${d.c}_${d.k}`).value); conmPendiente = null;

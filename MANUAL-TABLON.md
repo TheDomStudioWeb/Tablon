@@ -47,6 +47,13 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - **Llave:** octavos (con «Ganador PO-3» para los lugares que salen de los playoffs), cuartos, semis y final única el 20 de noviembre de 2027 en Santa Cruz de la Sierra.
 - **Admin:** igual que la Libertadores: clasificados, primera fase, grupos, playoffs y octavos, cada uno con su texto para la IA.
 
+## Supercopas y Recopas (menú ☰ → Copas → Supercopas)
+- **Trofeo de Campeones 2026:** Belgrano (campeón del Apertura) contra el campeón del Clausura, sábado 19/12/2026 en el Kempes (Córdoba). El ganador juega las dos Supercopas de 2027.
+- **Recopa de Campeones 2027:** triangular nuevo de la AFA entre Boca, Estudiantes y Rosario Central, a mediados de enero en el Estadio Único de La Plata. Partido 1: Estudiantes – Central; partido 2: Boca contra el perdedor; partido 3: Boca contra el ganador. No hay empates: 3 puntos por ganar en los 90, 2 por ganar por penales, 1 por perder por penales. La tabla se arma sola.
+- **Recopa Sudamericana 2027:** Boca – Palmeiras, ida el 17/2 en La Bombonera y vuelta el 24/2 en San Pablo.
+- **Supercopa Argentina 2027:** ganador del Trofeo de Campeones contra Boca (campeón de la Copa Argentina). **Supercopa Internacional 2027:** Boca (Campeón de Liga) contra el ganador del Trofeo. En las dos, el ganador del Trofeo aparece solo cuando se carga ese resultado.
+- **Admin:** en la tarjeta «Supercopas (admin)» se elige el equipo de los lugares pendientes (por ejemplo, el campeón del Clausura). Resultados, penales, fechas y sedes, tocando cada partido.
+
 ## Seguimiento en vivo y minuto a minuto
 En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ahí carga, además del marcador y el estado (Final / En juego / Suspendido), el minuto actual y los eventos del partido: goles (con el minuto y el autor), tarjetas amarillas y rojas. Cada evento indica el equipo (local o visitante). Al agregar un gol, el marcador sube solo; al borrarlo, baja. El hincha ve el partido con el cartel ● EN VIVO y el minuto, y una línea de tiempo con los goles (ícono de pelota) y las tarjetas (rectángulo amarillo o rojo), cada uno con su autor y minuto, del lado del equipo que corresponde. Todo se carga a mano; no depende de ninguna fuente externa.
 
