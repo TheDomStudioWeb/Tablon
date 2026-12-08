@@ -131,8 +131,8 @@ function avisoProv(c) {
 const sel = (arr, v) => arr.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const optsEquipos = (v, excluir) => COMPS.map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => t.id !== excluir && !t.ph).map(t => `<option value="${t.id}"${t.id === v ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
 const firma = () => `<div class="firma">Tablón es una app no oficial: no está asociada a la AFA, la LPF ni a los clubes.<br>Desarrollado por The DOM Studio Web · WhatsApp 261-3431216 · thedomstudioweb@gmail.com</div>`;
-const upsell = que => `<div class="card au"><h3 class="cz" style="color:var(--au)">Tablón Pro</h3><p class="small">${que} es parte de <b>Tablón Pro</b>. Con tu clave también desbloqueás la Campaña DT completa y los grupos de Prode.</p>
-  <div class="row wrapf" style="margin-top:10px"><a class="btn fill sm" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">Pedir mi clave</a><button class="btn sm" data-go="cuenta">Ya tengo clave</button></div></div>`;
+const upsell = que => `<div class="card au"><h3 class="cz" style="color:var(--au)">Tablón Pro</h3><p class="small">${que} es parte de <b>Tablón Pro</b>. Un solo pago por toda la temporada: desbloqueás la Campaña DT completa y crear grupos de Prode.</p>
+  <div class="row wrapf" style="margin-top:10px">${PRO.cobros ? '<button class="btn fill sm" data-go="cuenta">Comprar Tablón Pro</button>' : ''}<a class="btn ${PRO.cobros ? 'ghost' : 'fill'} sm" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">Pedir mi clave</a><button class="btn sm" data-go="cuenta">Ya tengo clave</button></div></div>`;
 
 const inicioPartido = (p, f) => { if (!f || !f.d) return null; const t = /^\d{1,2}:\d{2}$/.test(p.t || '') ? p.t.padStart(5, '0') : '00:00'; return new Date(f.d + 'T' + t + ':00-03:00'); };
 const cerradoProde = (c, p, f) => { if ((S.res[c] || {})[p.id]) return true; const d = inicioPartido(p, f); if (!d) return false; return Date.now() > d.getTime() - (p.t ? 10 * 60000 : 0); };
@@ -551,13 +551,23 @@ V.canchas = () => {
 };
 V.formato = () => `<h2>Cómo se juega en 2027</h2>${COMPS.map(c => `<div class="card"><h3 class="cz" style="color:var(--au)">${esc(D.comps[c].nombre)}</h3><p class="small">${esc(D.comps[c].formato)}</p><p class="tiny muted" style="margin-top:6px">${S.fxOf[c] ? 'Fixture oficial cargado.' : 'Fixture provisorio hasta el sorteo oficial.'}</p></div>`).join('')}<div class="aviso">${ic('info')}<div>${esc(D.notaProvisoria)}</div></div>${firma()}`;
 
+/* Compra de Tablón Pro con Mercado Pago (pago único por temporada) */
+const fmtPesos = n => '$' + Math.round(n).toLocaleString('es-AR');
+function comprarPro() { if (!PRO.cobros || S.modo !== 'nube') return '';
+  if (!P.precioPro) { P.precioPro = 'cargando'; fetch(PRO.cobros + '?accion=precio').then(r => r.json()).then(j => { P.precioPro = j.ok ? j : null; render(); }).catch(() => { P.precioPro = null; }); }
+  const pv = P.precioPro && P.precioPro !== 'cargando' ? P.precioPro : null;
+  const precio = pv ? (pv.lanzamiento ? `<b class="cz" style="font-size:22px;color:var(--au)">${fmtPesos(pv.precio)}</b> <s class="muted small">${fmtPesos(pv.normal)}</s><div class="tiny" style="color:var(--au2)">Temporada ${esc(pv.temporada)} · precio de lanzamiento hasta el ${pv.hasta.split('-').reverse().slice(0, 2).join('/')}</div>` : `<b class="cz" style="font-size:22px;color:var(--au)">${fmtPesos(pv.precio)}</b> <span class="tiny muted">por toda la temporada ${esc(pv.temporada)}</span>`) : '';
+  return `<div style="margin:10px 0">${precio ? `<div>${precio}</div>` : ''}
+    <button class="btn fill block" style="margin-top:8px" data-act="comprarPro">Comprar Tablón Pro con Mercado Pago</button>
+    <button class="btn ghost block sm" style="margin-top:6px" data-act="verificarPro">Ya pagué: verificar</button></div>`; }
 V.cuenta = () => `<h2>Mi cuenta</h2>
   ${S.modo === 'local' ? '<div class="aviso">' + ic('prueba') + '<div><b>Modo prueba.</b> Tablón todavía no está conectado a la nube: todo se guarda en este teléfono y tenés todo desbloqueado para probar.</div></div>' : ''}
   ${S.modo === 'nube' ? (S.user ? `<div class="card row">${S.user.photoURL ? `<img src="${esc(S.user.photoURL)}" alt="" width="44" height="44" style="border-radius:50%">` : ''}<div class="sp"><b>${esc(S.user.displayName || S.user.email)}</b><div class="tiny muted">${S.premium ? '<span class="tag au">PRO</span>' : 'Versión gratis'}${S.admin ? ' <span class="tag cy">ADMIN</span>' : ''}</div></div><button class="btn sm ghost" data-act="logout">Salir</button></div>`
     : `<div class="card"><p class="small">Entrá con Google para guardar tu Prode en la nube, sumarte a grupos y activar Tablón Pro.</p><button class="btn fill" style="margin-top:10px" data-act="login">Entrar con Google</button></div>`) : ''}
   <div class="card col"><label class="tiny muted b">Tu nombre en los rankings</label><div class="row"><input id="nom" value="${esc(S.nombre)}" maxlength="24" placeholder="Cómo te ven tus amigos"><button class="btn sm" data-act="guardarNom">Guardar</button></div></div>
-  <div class="card col"><h3>Tablón Pro</h3>${S.premium ? '<p class="small">Tenés Tablón Pro: Campaña DT completa y crear grupos de Prode.</p>' : `<p class="small muted">Desbloqueá la Campaña DT y la creación de grupos de Prode.</p><div class="row"><input id="clave" placeholder="TBL-XXXX-XXXX" autocapitalize="characters"><button class="btn fill sm" data-act="canjear">Activar</button></div>
-    <a class="small" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">¿No tenés clave? Pedila por WhatsApp</a>`}</div>
+  <div class="card col"><h3>Tablón Pro</h3>${S.premium ? '<p class="small">Tenés Tablón Pro: Campaña DT completa y crear grupos de Prode.</p>' : `<p class="small muted">Desbloqueá la Campaña DT y la creación de grupos de Prode. Un solo pago por toda la temporada.</p>${comprarPro()}
+    <div class="tiny muted b" style="margin-top:12px">¿Te regalaron una clave?</div><div class="row"><input id="clave" placeholder="TBL-XXXX-XXXX" autocapitalize="characters"><button class="btn sm" data-act="canjear">Activar</button></div>
+    ${PRO.cobros ? '' : `<a class="small" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">¿No tenés clave? Pedila por WhatsApp</a>`}`}</div>
   ${S.user ? `<div class="card"><div class="tiny muted b">Tu código de usuario</div><div class="row" style="margin-top:6px"><code class="small" style="word-break:break-all">${esc(S.user.uid)}</code><button class="btn sm ghost" data-act="copiar" data-t="${esc(S.user.uid)}">Copiar</button></div><p class="tiny muted" style="margin-top:6px">Sirve para darte permisos de administrador.</p></div>` : ''}
   ${S.admin ? `<button class="btn block" data-go="admin">${ic('llave', 18)} Panel de administración</button>` : ''}
   ${firma()}`;
@@ -1024,6 +1034,12 @@ document.addEventListener('click', async e => {
         case 'login': return await S.login();
         case 'logout': return S.logout();
         case 'guardarNom': S.setNombre($('#nom').value.trim()); return toast('Nombre guardado');
+        case 'comprarPro': { if (!S.user) { toast('Primero entrá con Google'); return S.login(); }
+          toast('Abriendo Mercado Pago…'); const j = await (await fetch(PRO.cobros + '?accion=pagar&uid=' + encodeURIComponent(S.user.uid) + '&email=' + encodeURIComponent(S.user.email || ''))).json();
+          if (!j.ok) throw new Error(j.error || 'No se pudo iniciar el pago'); window.open(j.url, '_blank'); P.esperaPro = Date.now(); return; }
+        case 'verificarPro': { if (!S.user) return toast('Primero entrá con Google'); toast('Revisando el pago…');
+          const j = await (await fetch(PRO.cobros + '?accion=verificar&uid=' + encodeURIComponent(S.user.uid))).json();
+          if (await S.refrescarPremium()) { toast('¡Listo! Ya tenés Tablón Pro'); return render(); } return toast(j.mensaje || 'Todavía no figura el pago. Probá en unos minutos.'); }
         case 'canjear': await S.canjear($('#clave').value); toast('¡Listo! Ya tenés Tablón Pro'); return render();
         case 'copiar': try { await navigator.clipboard.writeText(d.t); toast('Copiado'); } catch (er) { abrirSheet(`<p class="small">Copialo a mano:</p><textarea rows="8">${esc(d.t)}</textarea>`); } return;
         case 'crearGrupo': { const nm = $('#gNom').value.trim(); if (!nm) return toast('Poné un nombre para el grupo'); const code = await S.crearGrupo(nm); toast('Grupo creado. Código: ' + code, 5000); return render(); }
@@ -1189,6 +1205,7 @@ function publicarWidget() { if (!S.nativo || !S.listo) return; clearTimeout(widg
   const o = datosWidget(), k = JSON.stringify(Object.assign({}, o, { ts: 0 })); if (k === widgetUlt) return; widgetUlt = k;
   window.Capacitor.registerPlugin('TablonWidget').publicar({ json: JSON.stringify(o) }).catch(() => {}); } catch (e) { console.warn('widget', e); } }, 1200); }
 S.on(publicarWidget);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.esperaPro && !S.premium && Date.now() - P.esperaPro < 3600000 && S.refrescarPremium) fetch(PRO.cobros + '?accion=verificar&uid=' + encodeURIComponent(S.user ? S.user.uid : '')).catch(() => {}).then(() => S.refrescarPremium()).then(ok => { if (ok) { P.esperaPro = null; toast('¡Listo! Ya tenés Tablón Pro'); } }); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
 })();

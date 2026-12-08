@@ -122,6 +122,10 @@ S.setPick = (id, pick) => {
 };
 S.setNombre = n => { S.nombre = n; LS.set('nombre', n); if (S.modo === 'nube' && S.user) db.collection('prode').doc(S.user.uid).set({ nombre: n }, { merge: true }).catch(() => {}); };
 
+/* ---- Tablón Pro ---- */
+S.refrescarPremium = async () => { if (!db || !S.user) return S.premium;
+  try { const d = await db.collection('usuarios').doc(S.user.uid).get(); S.premium = !!(d.exists && d.data().premium) || S.admin; } catch (e) {}
+  S.emit(); return S.premium; };
 /* ---- Clave premium ---- */
 S.canjear = async clave => {
   clave = clave.trim().toUpperCase();

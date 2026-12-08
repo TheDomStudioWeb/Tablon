@@ -10,4 +10,6 @@ window.TABLON_FIREBASE_CONFIG = {
   appId: "1:949475385664:web:2c73c92493944a76b11aa5"
 };
 /* WhatsApp para pedir claves de Tablón Pro (código de país + área + número, sin signos). */
-window.TABLON_PRO = { whatsapp: '5492613431216' };
+window.TABLON_PRO = { whatsapp: '5492613431216',
+  /* URL del Apps Script «Tablón cobros» (termina en /exec). Vacía = se vende solo con claves por WhatsApp. */
+  cobros: '' };
