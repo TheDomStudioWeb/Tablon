@@ -80,3 +80,19 @@ Dentro de cada grupo (Prode → tocar el grupo), la sección **Pronósticos** mu
 - **Clásica:** 3 puntos por resultado exacto, 1 por acertar ganador o empate.
 - **Con diferencia:** 5 por exacto, 3 por acertar ganador y diferencia de gol, 1 por acertar solo ganador o empate.
 El creador del grupo elige cuál se usa tocándola. En las dos, el ×2 duplica un partido por fecha.
+
+## Tablón en el teléfono (APK de Android)
+- Se descarga **Tablon.apk** desde la última versión publicada en GitHub (Releases del repo Tablon) y se instala.
+- La app abre la misma Tablón de la web, así que cada mejora que se publica llega sola, sin reinstalar. Solo hay que bajar un APK nuevo cuando cambia algo del widget o del ingreso.
+- Para entrar se usa **Entrar con Google** con la ventana propia del teléfono.
+
+## Widget de tu club
+- Mantener apretado en la pantalla de inicio → **Widgets** → **Tablón** → arrastrarlo.
+- Muestra tu club con su escudo, su puesto y sus puntos; el **próximo partido** con rival, día, hora y cuenta regresiva; el **marcador en vivo** mientras juega (se actualiza cada pocos minutos); y el **último resultado**.
+- Se alimenta de lo que elegiste como «Tu club» en Tablón. Para cambiarlo, elegí otro club en la app.
+- Tocar el widget abre Tablón; tocar «↻» lo actualiza.
+
+## Comprar Tablón Pro
+- **Mi cuenta** → **Comprar Tablón Pro con Mercado Pago**. Es un solo pago por toda la temporada (precio de lanzamiento hasta el 24 de enero).
+- Al volver de Mercado Pago, Pro se activa solo. Si no, tocar **Ya pagué: verificar**.
+- Las claves **TBL-…** siguen sirviendo para regalar Pro.
