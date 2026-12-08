@@ -50,13 +50,16 @@ function fechaActual(c) { const fx = fixture(c), R = S.res[c] || {};
 function buscarClub(q, pool) {
   const n = M.norm(q); if (!n) return null;
   const list = pool || Object.values(Object.assign({}, BASE, extra()));
-  let hit = list.find(t => M.norm(t.n) === n || M.norm(t.c) === n || t.id === n.replace(/ /g, '-'));
+  const unico = arr => arr.length === 1 ? arr[0] : null;   // si dos clubes coinciden (Nacional de Uruguay y Atlético Nacional), no adivina
+  let hit = list.find(t => M.norm(t.n) === n || t.id === n.replace(/ /g, '-')) || unico(list.filter(t => M.norm(t.c) === n));
   if (hit) return hit;
+  if (list.filter(t => M.norm(t.c) === n).length > 1) return null;
   const cand = list.filter(t => { const tn = M.norm(t.n); return tn.startsWith(n) || n.startsWith(tn) || n.split(' ').every(w => tn.split(' ').includes(w)); });
   if (cand.length === 1) return cand[0];
   let best = null, bs = 0; const qw = new Set(n.split(' '));
-  list.forEach(t => { const tw = M.norm(t.n).split(' '); const inter = tw.filter(w => qw.has(w)).length; const sc = inter / Math.max(tw.length, qw.size); if (sc > bs) { bs = sc; best = t; } });
-  return bs >= .5 ? best : null;
+  let empate = false;
+  list.forEach(t => { const tw = M.norm(t.n).split(' '); const inter = tw.filter(w => qw.has(w)).length; const sc = inter / Math.max(tw.length, qw.size); if (sc > bs) { bs = sc; best = t; empate = false; } else if (sc === bs && sc > 0) empate = true; });
+  return bs >= .5 && !empate ? best : null;
 }
 function buscarPartido(id) {
   if (id.startsWith('AFA-')) { const K = cuadroAFA(), p = K.partidos.find(x => x.id === id); return p ? { c: 'AFA', p, f: p.d ? { d: p.d } : null, po: true } : null; }

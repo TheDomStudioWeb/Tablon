@@ -198,7 +198,7 @@ const CUPOS_SUD = [
  K('ARG1','ARG','Argentina 1','G',null,'Vélez o Gimnasia (LP), según el Clausura.'), K('ARG2','ARG','Argentina 2','G',null,'Vélez o River.'), K('ARG3','ARG','Argentina 3','G',null,'River o Instituto.'),
  K('ARG4','ARG','Argentina 4','G',null,'Instituto o Lanús.'), K('ARG5','ARG','Argentina 5','G',null,'Lanús o Estudiantes (LP).'), K('ARG6','ARG','Argentina 6','G',null,'Estudiantes (LP), o Barracas Central si se libera un lugar.'),
  K('BRA1','BRA','Brasil 1','G','bragantino'), K('BRA2','BRA','Brasil 2','G','vasco'), K('BRA3','BRA','Brasil 3','G','atl-mineiro'), K('BRA4','BRA','Brasil 4','G','sao-paulo'), K('BRA5','BRA','Brasil 5','G','corinthians'), K('BRA6','BRA','Brasil 6','G','coritiba'),
- K('BOL1','BOL','Bolivia 1','P',null,'Real Potosí, o The Strongest si no entra a la Libertadores.'), K('BOL2','BOL','Bolivia 2','P',null,'4.º a 6.º de la Primera División.'), K('BOL3','BOL','Bolivia 3','P',null,'4.º a 6.º de la Primera División.'), K('BOL4','BOL','Bolivia 4','P',null,'4.º a 6.º de la Primera División.'),
+ K('BOL1','BOL','Bolivia 1','P',null,'Real Potosí (subcampeón de la Copa Bolivia), salvo que termine 4.º y pase a la Libertadores.'), K('BOL2','BOL','Bolivia 2','P',null,'4.º a 6.º de la Primera División.'), K('BOL3','BOL','Bolivia 3','P',null,'4.º a 6.º de la Primera División.'), K('BOL4','BOL','Bolivia 4','P',null,'4.º a 6.º de la Primera División.'),
  K('CHI1','CHI','Chile 1','P',null,'4.º a 6.º de la Primera División.'), K('CHI2','CHI','Chile 2','P',null,'4.º a 6.º de la Primera División.'), K('CHI3','CHI','Chile 3','P',null,'4.º a 6.º de la Primera División.'), K('CHI4','CHI','Chile 4','P',null,'Perdedor de la serie Pre-Libertadores.'),
  K('COL1','COL','Colombia 1 · Copa Colombia','P',null), K('COL2','COL','Colombia 2','P',null,'América de Cali o Independiente Santa Fe.'), K('COL3','COL','Colombia 3','P',null,'América de Cali o Independiente Santa Fe.'), K('COL4','COL','Colombia 4','P',null),
  K('ECU1','ECU','Ecuador 1','P',null,'Liga de Quito, Aucas o Barcelona.'), K('ECU2','ECU','Ecuador 2','P',null,'Liga de Quito, Aucas o Barcelona.'), K('ECU3','ECU','Ecuador 3','P','libertad-ec'), K('ECU4','ECU','Ecuador 4','P','guayaquil-city'),
@@ -208,7 +208,7 @@ const CUPOS_SUD = [
  K('VEN1','VEN','Venezuela 1','P','puerto-cabello'), K('VEN2','VEN','Venezuela 2','P','portuguesa-ve'), K('VEN3','VEN','Venezuela 3','P','u-central-ve'), K('VEN4','VEN','Venezuela 4','P','est-merida')
 ];
 const CANDIDATOS_SUD = { ARG1:['velez','gimnasia-lp'], ARG2:['velez','river'], ARG3:['river','instituto'], ARG4:['instituto','lanus'], ARG5:['lanus','estudiantes'], ARG6:['estudiantes','barracas'],
-  BOL1:['real-potosi','the-strongest'], COL2:['america-cali','santa-fe'], COL3:['america-cali','santa-fe'], ECU1:['ldu','aucas','barcelona-sc'], ECU2:['ldu','aucas','barcelona-sc'],
+  BOL1:['real-potosi'], COL2:['america-cali','santa-fe'], COL3:['america-cali','santa-fe'], ECU1:['ldu','aucas','barcelona-sc'], ECU2:['ldu','aucas','barcelona-sc'],
   PAR1:['trinidense','cerro-porteno','guarani'], PAR2:['trinidense','cerro-porteno','guarani'], CHI4:['u-catolica-ch'], URU1:['racing-uy'], URU3:['wanderers','nacional-uy'], URU4:['wanderers','albion'] };
 const LPF_2026 = LPF.filter(t => !t.ph && t.id !== 'godoy-cruz').map(t => t.id).concat(['aldosivi','estudiantes-rc']);
 const COPAS = {
