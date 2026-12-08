@@ -63,11 +63,13 @@ if (cfg && cfg.apiKey && window.firebase) {
 
 const CAP = window.Capacitor, NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 S.nativo = NATIVO;
+// La app carga la web publicada: se llama directo al puente nativo (registerPlugin no existe en este modo)
+const nat = (plugin, metodo, op) => CAP.registerPlugin ? CAP.registerPlugin(plugin)[metodo](op || {}) : CAP.nativePromise(plugin, metodo, op || {});
+S.nat = nat;
 S.login = async () => {
   if (!auth) return;
   if (NATIVO) {  // APK: login nativo de Google (la ventana web de Google no funciona dentro de la app)
-    const FA = CAP.registerPlugin('FirebaseAuthentication');
-    const r = await FA.signInWithGoogle();
+    const r = await nat('FirebaseAuthentication', 'signInWithGoogle');
     const tok = r && r.credential && r.credential.idToken;
     if (!tok) throw new Error('No se pudo entrar con Google');
     await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
@@ -77,7 +79,7 @@ S.login = async () => {
   try { await auth.signInWithPopup(p); }
   catch (e) { if (/popup|cancel|operation-not-supported/.test(e.code || '')) await auth.signInWithRedirect(p); else throw e; }
 };
-S.logout = async () => { if (NATIVO) { try { await CAP.registerPlugin('FirebaseAuthentication').signOut(); } catch (e) {} } return auth && auth.signOut(); };
+S.logout = async () => { if (NATIVO) { try { await nat('FirebaseAuthentication', 'signOut'); } catch (e) {} } return auth && auth.signOut(); };
 
 /* ---- Resultados y fixture (solo administradores) ---- */
 S.guardarResultados = async (c, mapa) => {

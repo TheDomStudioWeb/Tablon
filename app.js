@@ -1203,7 +1203,7 @@ function datosWidget() {
     proyecto: 'tablon-app', ts: Date.now() }; }
 function publicarWidget() { if (!S.nativo || !S.listo) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try {
   const o = datosWidget(), k = JSON.stringify(Object.assign({}, o, { ts: 0 })); if (k === widgetUlt) return; widgetUlt = k;
-  window.Capacitor.registerPlugin('TablonWidget').publicar({ json: JSON.stringify(o) }).catch(() => {}); } catch (e) { console.warn('widget', e); } }, 1200); }
+  S.nat('TablonWidget', 'publicar', { json: JSON.stringify(o) }).catch(() => {}); } catch (e) { console.warn('widget', e); } }, 1200); }
 S.on(publicarWidget);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && P.esperaPro && !S.premium && Date.now() - P.esperaPro < 3600000 && S.refrescarPremium) fetch(PRO.cobros + '?accion=verificar&uid=' + encodeURIComponent(S.user ? S.user.uid : '')).catch(() => {}).then(() => S.refrescarPremium()).then(ok => { if (ok) { P.esperaPro = null; toast('¡Listo! Ya tenés Tablón Pro'); } }); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
