@@ -93,12 +93,18 @@ const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox
 /* ===== Piezas ===== */
 /* Centrado de escudos: recorta el margen vacío (transparente, o blanco si la imagen trae fondo blanco) y lo vuelve a centrar */
 function cajaEscudo(im) { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, W, H).data, px = (x, y) => (y * W + x) * 4;
-  const blanco = i => d[i + 3] > 200 && d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235;
-  const fondoBlanco = [px(0, 0), px(W - 1, 0), px(0, H - 1), px(W - 1, H - 1)].filter(blanco).length >= 3;
-  const vacio = i => d[i + 3] < 24 || (fondoBlanco && blanco(i));
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, W, H).data;
+  // Fondo = transparente o claro y sin color (blanco, gris claro) conectado con el borde: se recorre desde los bordes y se descarta
+  const fondo = i => d[i + 3] < 24 || (d[i + 3] > 0 && Math.min(d[i], d[i + 1], d[i + 2]) > 200 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 28);
+  const vis = new Uint8Array(W * H), pila = [];
+  const push = (x, y) => { const k = y * W + x; if (vis[k]) return; if (!fondo(k * 4)) return; vis[k] = 1; pila.push(k); };
+  for (let x = 0; x < W; x++) { push(x, 0); push(x, H - 1); } for (let y = 0; y < H; y++) { push(0, y); push(W - 1, y); }
+  while (pila.length) { const k = pila.pop(), x = k % W, y = (k - x) / W; if (x > 0) push(x - 1, y); if (x < W - 1) push(x + 1, y); if (y > 0) push(x, y - 1); if (y < H - 1) push(x, y + 1); }
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!vacio(px(x, y))) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = y * W + x; if (!vis[k] && d[k * 4 + 3] >= 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
+  // Si casi todo era "fondo" (escudo blanco sobre transparente), se usa solo la transparencia
+  if (x1 < 0 || (x1 - x0) * (y1 - y0) < W * H * 0.04) { x0 = W; y0 = H; x1 = -1; y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] >= 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } }
   return x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; }
 function encuadrar(im, L = 96) { const b = cajaEscudo(im), k = L / Math.max(b.w, b.h), w = Math.round(b.w * k), h = Math.round(b.h * k), cv = document.createElement('canvas'); cv.width = L; cv.height = L;
   const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, b.x, b.y, b.w, b.h, (L - w) / 2, (L - h) / 2, w, h);

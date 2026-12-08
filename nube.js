@@ -52,7 +52,12 @@ if (cfg && cfg.apiKey && window.firebase) {
       if (u) {
         S.nombre = S.nombre || (u.displayName || '').split(' ')[0];
         try { S.admin = (await db.collection('admins').doc(u.uid).get()).exists; } catch (e) {}
-        try { const d = await db.collection('usuarios').doc(u.uid).get(); S.premium = !!(d.exists && d.data().premium) || S.admin; } catch (e) {}
+        try { const d = await db.collection('usuarios').doc(u.uid).get(); S.premium = !!(d.exists && d.data().premium) || S.admin;
+          // Tu club viaja con tu cuenta (web, APK y otros teléfonos)
+          const mc = d.exists && d.data().miClub;
+          if (mc && mc !== S.miClub) { S.miClub = mc; LS.set('miClub', mc); }
+          else if (!mc && S.miClub) db.collection('usuarios').doc(u.uid).set({ miClub: S.miClub }, { merge: true }).catch(() => {});
+        } catch (e) {}
         try { const d = await db.collection('prode').doc(u.uid).get(); if (d.exists) S.prode = Object.assign({}, S.prode, d.data().picks || {}); LS.set('prode', S.prode); } catch (e) {}
         await S.cargarGrupos();
       }
@@ -111,7 +116,7 @@ S.guardarPromedios = async (c, data) => {
   const ref = db.collection('promedios').doc(c); if (data) await ref.set(data); else await ref.delete();
 };
 /* ---- Mi club ---- */
-S.setMiClub = id => { S.miClub = id; LS.set('miClub', id); S.emit(); };
+S.setMiClub = id => { S.miClub = id; LS.set('miClub', id); if (db && S.user) db.collection('usuarios').doc(S.user.uid).set({ miClub: id }, { merge: true }).catch(() => {}); S.emit(); };
 S.guardarReglas = async (gid, reglas) => { await db.collection('grupos').doc(gid).update({ reglas }); await S.cargarGrupos(); S.emit(); };
 
 /* ---- Prode ---- */
