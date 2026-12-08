@@ -166,7 +166,7 @@ V.inicio = () => {
   <h2>Así están ${c === 'LPF' ? (n <= 15 ? 'en el Apertura' : 'en el Clausura') : 'las posiciones'}</h2>
   <div class="card">${tablaHTML(tb.slice(0, 5), c, {})}<button class="btn ghost block sm" style="margin-top:8px" data-go="tablas">Tabla completa</button></div>
   <div class="enlaces">
-    <button data-go="campania">${ic('copa', 24)}<span class="sp"><b>Campaña DT ${S.premium ? '' : '<span class="tag au">PRO</span>'}</b><small>Llevá a tu club por todo el torneo.</small></span></button>
+    <button data-go="campania">${ic('copa', 24)}<span class="sp"><b>Campaña DT ${S.premium ? '' : '<span class="tag au">🔒 PRO</span>'}</b><small>Llevá a tu club por todo el torneo.</small></span></button>
     <button data-go="clubes">${ic('escudo', 24)}<span class="sp"><b>Clubes</b><small>Apodos, fundación, estadios y su camino.</small></span></button>
     <button data-go="copas">${ic('copa', 24)}<span class="sp"><b>Copas 2027</b><small>Copa Argentina, Libertadores, Sudamericana y Supercopas.</small></span></button>
     <button data-go="canchas">${ic('cancha', 24)}<span class="sp"><b>Canchas</b><small>Sedes, capacidad y cómo llegar.</small></span></button>
