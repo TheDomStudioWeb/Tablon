@@ -34,16 +34,17 @@ const LPF = [
  C('tigre','Tigre','TIG','Victoria','Buenos Aires','José Dellagiovanna',26282,1902,'El Matador',['#1B2A6B','#D50A1E'],72),
  C('union','Unión','UNI','Santa Fe','Santa Fe','15 de Abril',22852,1907,'El Tatengue',['#D50A1E','#FFFFFF'],72),
  C('velez','Vélez Sarsfield','VEL','Liniers, CABA','Ciudad de Buenos Aires','José Amalfitani',49540,1910,'El Fortín',['#FFFFFF','#1B3A8C'],76),
- C('asc-final','1.º ascendido (final Primera Nacional)','AS1','A definir','','A definir',null,null,'Godoy Cruz o Tristán Suárez',null,68,{ph:1}),
- C('asc-reducido','2.º ascendido (Reducido)','AS2','A definir','','A definir',null,null,'Ganador del Reducido (termina en diciembre)',null,66,{ph:1})
+ C('godoy-cruz','Godoy Cruz','GOD','Godoy Cruz','Mendoza','Feliciano Gambarte',21000,1921,'El Tomba',['#1B3A8C','#FFFFFF'],68), // campeón Primera Nacional 2026 (3-1 a Tristán Suárez, 15/11/2026)
+ C('asc-reducido','2.º ascendido (Reducido)','AS2','A definir','','A definir',null,null,'Deportivo Madryn o Colón (final del Reducido: 12 y 19 de diciembre)',null,66,{ph:1})
 ];
 
 /* Primera Nacional: base 2026 sin los 4 descendidos (Acassuso, San Miguel, Nueva Chicago, Güemes),
-   con los 2 descendidos de Primera (Aldosivi, Estudiantes RC) y los ascendidos conocidos. */
+   con los 2 descendidos de Primera (Aldosivi, Estudiantes RC) y los ascendidos conocidos.
+   Godoy Cruz pasó a Primera (campeón 2026). Acassuso, San Miguel y Nueva Chicago bajan a la B Metro; Güemes al Federal A. */
 const PN_A = [
  C('ferro','Ferro Carril Oeste','FER','Caballito, CABA','Ciudad de Buenos Aires','Ricardo Etcheverri',24442,null,null,['#00843D','#FFFFFF'],65),
  C('moron','Deportivo Morón','MOR','Morón','Buenos Aires','Nuevo Francisco Urbano',32000,null,null,['#D50A1E','#FFFFFF'],63),
- C('godoy-cruz','Godoy Cruz','GOD','Godoy Cruz','Mendoza','Feliciano Gambarte',21000,null,null,['#1B3A8C','#FFFFFF'],67),
+ C('asc-fa2','2.º ascendido del Federal A','AFA','A definir','','A definir',null,null,'Olimpo o Cipolletti (final de la Reválida)',null,57,{ph:1}),
  C('madryn','Deportivo Madryn','MAD','Puerto Madryn','Chubut','Abel Sastre',8000,null,null,['#0A0A0A','#F6C500'],62),
  C('colon','Colón','COL','Santa Fe','Santa Fe','Brigadier Estanislao López',40000,null,null,['#D50A1E','#0A0A0A'],64),
  C('estudiantes-ba','Estudiantes (Caseros)','EBA','Caseros','Buenos Aires','Ciudad de Caseros',16740,null,null,['#0A0A0A','#FFFFFF'],60),
@@ -78,7 +79,8 @@ const PN_B = [
  C('patronato','Patronato','PAT','Paraná','Entre Ríos','Presbítero Bartolomé Grella',22000,null,null,['#D50A1E','#0A0A0A'],60),
  C('chacarita','Chacarita Juniors','CHA','Villa Maipú, San Martín','Buenos Aires','Chacarita Juniors',19000,null,null,['#D50A1E','#0A0A0A'],59),
  C('san-martin-f','San Martín (Formosa)','SMF','Formosa','Formosa','17 de Octubre',null,null,'Campeón Federal A 2026',null,58),
- C('asc-bmetro','Ascendido de la Primera B','APB','A definir','','A definir',null,null,'A definir',null,57,{ph:1})
+ C('excursionistas','Excursionistas','EXC','Bajo Belgrano, CABA','Ciudad de Buenos Aires','Excursionistas',null,null,'El Verde',['#00843D','#FFFFFF'],57) // campeón Primera B Metropolitana 2026
+ /* El 2.º ascendido de la B Metro ocupa el lugar que deja el ganador del Reducido (Madryn o Colón). */
 ];
 
 /* Federal A: base 2026 sin el ascendido (San Martín de Formosa) y los 4 descendidos
@@ -122,11 +124,11 @@ window.TABLON_DATA = {
       formato:'30 equipos, todos contra todos en 30 fechas (29 + una fecha de clásicos). Apertura: fechas 1 a 15. Clausura: fechas 16 a 30. Los 16 mejores de cada torneo juegan playoffs a partido único. El 1.º de la Tabla Anual es Campeón de Liga. Dos descensos: uno por promedios y otro por Tabla Anual.',
       clasicos: CLASICOS_LPF, fechaClasicos: 23 },
     PN: { id:'PN', nombre:'Primera Nacional', corto:'Nacional', zonas:{ A: PN_A, B: PN_B }, inicio:'2027-02-13',
-      formato:'36 equipos en dos zonas de 18, ida y vuelta (34 fechas) más 2 fechas interzonales. Los ganadores de cada zona juegan la final por el 1.er ascenso. Del 2.º al 8.º de cada zona, más el perdedor de la final, juegan el Reducido por el 2.º ascenso.',
+      formato:'36 equipos en dos zonas de 18, ida y vuelta (34 fechas) más 2 fechas interzonales. Los ganadores de cada zona juegan la final por el 1.er ascenso. Del 2.º al 8.º de cada zona, más el perdedor de la final, juegan el Reducido por el 2.º ascenso. Descienden los 2 últimos de cada zona. Novedad 2027 (AFA): los antepenúltimos juegan una Promoción, contra un equipo de la Primera B o del Federal A según su afiliación.',
       interzonales:[7,26] },
     FA: { id:'FA', nombre:'Federal A', corto:'Federal A', zonas: FED, inicio:'2027-03-21',
-      formato:'Tercera categoría del interior. Primera fase por zonas regionales, ida y vuelta, y después fases eliminatorias y reválida. Otorga 2 ascensos a la Primera Nacional y tiene 4 descensos al Regional Amateur. El formato 2027 lo define el Consejo Federal.' }
+      formato:'Tercera categoría del interior (Consejo Federal). Así se jugó en 2026: 37 equipos en 4 zonas regionales (una de 10 y tres de 9), ida y vuelta. Los mejores pasan a la Fase Campeonato (eliminación ida y vuelta y final a partido único en cancha neutral): el campeón es el 1.er ascenso. El resto juega la Reválida: dos zonas que definen los 4 descensos y, después, un reducido por eliminación (al que se suman los eliminados de la Fase Campeonato) con final ida y vuelta por el 2.º ascenso. Desde 2027 los descendidos van al nuevo Torneo Argentino del Interior. El formato 2027 lo confirma el Consejo Federal.' }
   },
-  notaProvisoria: 'Equipos y fixture PROVISORIOS. El fixture oficial 2027 se sortea en diciembre de 2026. Los ascensos y descensos de 2026 todavía se están definiendo.'
+  notaProvisoria: 'Equipos y fixture PROVISORIOS. El fixture oficial 2027 se sortea en diciembre de 2026. Falta definir el 2.º ascenso a Primera (Madryn o Colón), el 2.º del Federal A (Olimpo o Cipolletti), el 2.º de la B Metro y los ascendidos del Regional al Federal A.'
 };
 })();

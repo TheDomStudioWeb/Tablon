@@ -16,6 +16,12 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - El panel de administración (cargar resultados, escudos, promedios) solo aparece en el teléfono de Daniel: se habilita abriendo una vez la app con `?admin=tablon` al final de la dirección.
 - Los equipos y el fixture son provisorios hasta el sorteo oficial de la LPF (el de 2026 fue el 10 de diciembre de 2025).
 
+## Ascensos y descensos 2026 (cargados el 07/12/2026)
+- Primera: bajan Aldosivi y Estudiantes de Río Cuarto. Sube Godoy Cruz (campeón de la Primera Nacional). El 2.º ascenso sale de la final del Reducido entre Deportivo Madryn y Colón (12 y 19 de diciembre).
+- Primera Nacional: bajan Acassuso, San Miguel y Nueva Chicago (a la Primera B Metro) y Güemes (al Federal A). Suben San Martín de Formosa (campeón del Federal A) y Excursionistas (campeón de la B Metro). Faltan el 2.º del Federal A (Olimpo o Cipolletti) y el 2.º de la B Metro.
+- Federal A: bajan Sarmiento de Resistencia, Tucumán Central, Sol de Mayo y Santamarina al nuevo Torneo Argentino del Interior.
+- Los equipos no cambian solos: los actualiza el administrador (en el código de datos) cuando se confirma cada ascenso o descenso. Los lugares todavía a definir aparecen en gris.
+
 ## Seguimiento en vivo y minuto a minuto
 En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ahí carga, además del marcador y el estado (Final / En juego / Suspendido), el minuto actual y los eventos del partido: goles (con el minuto y el autor), tarjetas amarillas y rojas. Cada evento indica el equipo (local o visitante). Al agregar un gol, el marcador sube solo; al borrarlo, baja. El hincha ve el partido con el cartel ● EN VIVO y el minuto, y una línea de tiempo con los goles (ícono de pelota) y las tarjetas (rectángulo amarillo o rojo), cada uno con su autor y minuto, del lado del equipo que corresponde. Todo se carga a mano; no depende de ninguna fuente externa.
 
