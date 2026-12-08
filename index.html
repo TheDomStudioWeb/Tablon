@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0A0A0A;--panel:#16181C;--panel2:#1E2126;--line:#2A2D33;--tx:#F4F1EA;--mu:#A8A49A;--au:#D4AF37;--au2:#E8C766;--br:#9E7535;
---ok:#4CC38A;--no:#FF6B61;--cy:#22D3EE;--r:6px;--nav:64px;--safe:env(safe-area-inset-bottom,0px)}
+--ok:#4CC38A;--no:#FF6B61;--cy:#22D3EE;--r:6px;--nav:64px;--safe:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--safe-t:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{background:var(--bg);color:var(--tx);font:15px/1.45 Montserrat,system-ui,sans-serif}
 body{padding-bottom:calc(var(--nav) + var(--safe) + 12px);min-height:100vh}
@@ -24,7 +24,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;width:100%}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--au);outline-offset:1px}
 .wrap{max-width:760px;margin:0 auto;padding:0 14px}
-header.top{position:sticky;top:0;z-index:20;background:rgba(10,10,10,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+header.top{position:sticky;top:0;z-index:20;padding-top:var(--safe-t);background:rgba(10,10,10,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 .topbar{display:flex;align-items:center;gap:10px;height:54px}
 .logo{font-family:Cinzel,serif;font-weight:700;font-size:20px;color:var(--au);letter-spacing:.12em}
 .logo small{display:block;font:600 9px/1 Montserrat,sans-serif;letter-spacing:.18em;color:var(--mu);margin-top:2px}
@@ -364,10 +364,10 @@ nav.bot button.on{color:var(--au)}
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-firestore-compat.js"></script>
-<script src="config.js?v=202612081141"></script>
-<script src="data.js?v=202612081141"></script>
-<script src="motor.js?v=202612081141"></script>
-<script src="nube.js?v=202612081141"></script>
-<script src="app.js?v=202612081141"></script>
+<script src="config.js?v=202612081146"></script>
+<script src="data.js?v=202612081146"></script>
+<script src="motor.js?v=202612081146"></script>
+<script src="nube.js?v=202612081146"></script>
+<script src="app.js?v=202612081146"></script>
 </body>
 </html>
