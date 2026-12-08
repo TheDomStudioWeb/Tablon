@@ -11,10 +11,14 @@ crons = ["*/15 18-23,0-2 * * *"]
 
 # Variables NO secretas (se pueden editar acá):
 [vars]
-SEASON = "2027"
-# IDs de liga en API-Football (ver README para confirmarlos antes de arrancar la temporada):
+# La temporada se toma sola del año en curso.
+# IDs de torneo en API-Football (confirmalos con tu clave, ver README). Dejar vacío = no se sigue.
 LEAGUE_LPF = "128"   # Liga Profesional (Primera División)
 LEAGUE_PN = "129"    # Primera Nacional
+LEAGUE_CA = "130"    # Copa Argentina
+LEAGUE_LIB = "13"    # CONMEBOL Libertadores
+LEAGUE_SUD = "11"    # CONMEBOL Sudamericana
+LEAGUE_AFA = ""      # Supercopas y Recopas: varios IDs separados por coma (Trofeo de Campeones, Supercopa Argentina, Recopa Sudamericana...)
 
 # Los SECRETOS no van acá. Se cargan una vez con "wrangler secret put":
 #   API_FOOTBALL_KEY   clave de api-football.com (plan free)

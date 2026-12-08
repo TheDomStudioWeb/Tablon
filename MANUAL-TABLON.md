@@ -60,6 +60,9 @@ En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ah�
 ## Goleadores
 La pestaña «Goleadores» (arriba de Tablas, en cada torneo) arma sola la tabla de artilleros con los goles que el administrador fue cargando en el minuto a minuto, siempre que el gol tenga nombre de autor. Ordena por cantidad de goles y muestra el club de cada jugador. Un gol cargado sin autor cuenta en el marcador pero no aparece acá.
 
+## Resultados automáticos (worker)
+El worker de datos en vivo carga solo los resultados, el minuto, los goles, las tarjetas y los penales de la Liga Profesional, la Primera Nacional, la Copa Argentina (si el partido tiene fecha cargada), la Libertadores, la Sudamericana y las Supercopas. Gasta muy poca cuota: un pedido por torneo al empezar el día y uno solo por vuelta para todos los partidos en juego. El Federal A y la Recopa de Campeones siguen con carga manual. Todo lo automático se puede corregir a mano.
+
 ## Preguntas frecuentes
 - «¿Cómo cargo mi Prode?» → En Prode, tocá el «?» de cada equipo y elegí cuántos goles hace.
 - «¿Por qué la tabla está toda en cero?» → Todavía no se jugó la primera fecha. Tocá «¿Y si se juega todo?» para ver una proyección.
