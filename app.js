@@ -88,7 +88,25 @@ const ICP = { info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/
   check:'<path d="M4 12.5l5 5L20 6.5"/>', usuario:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', menu:'<path d="M4 7h16M4 12h16M4 17h10"/>' };
 const ic = (n, sz = 20) => `<svg class="ic" width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICP[n] || ''}</svg>`;
 /* ===== Piezas ===== */
-const escudo = id => S.escudosOn ? (S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || S.escudos.CA?.[id] || S.escudos.LIB?.[id] || S.escudos.SUD?.[id] || '') : '';
+/* Centrado de escudos: recorta el margen vacío (transparente, o blanco si la imagen trae fondo blanco) y lo vuelve a centrar */
+function cajaEscudo(im) { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0); const d = cx.getImageData(0, 0, W, H).data, px = (x, y) => (y * W + x) * 4;
+  const blanco = i => d[i + 3] > 200 && d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235;
+  const fondoBlanco = [px(0, 0), px(W - 1, 0), px(0, H - 1), px(W - 1, H - 1)].filter(blanco).length >= 3;
+  const vacio = i => d[i + 3] < 24 || (fondoBlanco && blanco(i));
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!vacio(px(x, y))) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? { x: 0, y: 0, w: W, h: H } : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 }; }
+function encuadrar(im, L = 96) { const b = cajaEscudo(im), k = L / Math.max(b.w, b.h), w = Math.round(b.w * k), h = Math.round(b.h * k), cv = document.createElement('canvas'); cv.width = L; cv.height = L;
+  const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(im, b.x, b.y, b.w, b.h, (L - w) / 2, (L - h) / 2, w, h);
+  let u = cv.toDataURL('image/webp', .9); if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/png'); return u; }
+const ESC_OK = new Map(); let escPend = 0, escTimer = null;
+function escCentrado(raw) { if (!raw) return ''; const ok = ESC_OK.get(raw); if (ok) return ok === 1 ? raw : ok;
+  if (!ESC_OK.has(raw + '#')) { ESC_OK.set(raw + '#', 1); escPend++; const im = new Image();
+    im.onload = () => { try { ESC_OK.set(raw, encuadrar(im)); } catch (e) { ESC_OK.set(raw, 1); } fin(); }; im.onerror = () => { ESC_OK.set(raw, 1); fin(); }; im.src = raw; }
+  function fin() { if (--escPend === 0) { clearTimeout(escTimer); escTimer = setTimeout(() => render(), 30); } }
+  return raw; }
+const escudo = id => S.escudosOn ? escCentrado(S.escudos.LPF?.[id] || S.escudos.PN?.[id] || S.escudos.FA?.[id] || S.escudos.CA?.[id] || S.escudos.LIB?.[id] || S.escudos.SUD?.[id] || '') : '';
 /* Dónde se guarda el escudo de un club: en su liga si está en una; si no (B Metro, C, extranjeros), en la copa */
 const compDeClub = id => COMPS.find(c => equiposDe(c).some(t => t.id === id)) || (club(id).pais ? 'LIB' : 'CA');
 function badge(t, cls = '') { if (!t) return '';
@@ -905,7 +923,7 @@ V.admin = () => {
     <label class="row small" style="justify-content:space-between;margin:4px 0 10px"><span>Mostrar escudos en la app</span><input type="checkbox" data-ch="escOn" ${S.escudosOn ? 'checked' : ''} style="width:auto"></label>
     <p class="small muted">Elegí varias imágenes juntas (PNG con fondo transparente). Nombrá cada archivo como el club: <code>boca.png</code>, <code>river plate.png</code>, <code>gimnasia lp.png</code>. Se achican solas.</p>
     <input type="file" accept="image/*" multiple data-ch="escFiles" style="margin-top:8px"><div id="escOut"></div>
-    <div class="escgrid">${equiposDe(c).filter(t => !t.ph).map(t => `<label class="escit" title="${esc(t.n)}">${(S.escudos[c] || {})[t.id] ? `<img src="${S.escudos[c][t.id]}" alt="">` : `<span>${esc(t.c)}</span>`}<input type="file" accept="image/*" data-ch="escUno" data-id="${t.id}" hidden></label>`).join('')}</div>
+    <div class="escgrid">${equiposDe(c).filter(t => !t.ph).map(t => `<label class="escit" title="${esc(t.n)}">${(S.escudos[c] || {})[t.id] ? `<img src="${escCentrado(S.escudos[c][t.id])}" alt="">` : `<span>${esc(t.c)}</span>`}<input type="file" accept="image/*" data-ch="escUno" data-id="${t.id}" hidden></label>`).join('')}</div>
     <p class="tiny muted">Tocá un escudo para cambiar ese solo. ${Object.keys(S.escudos[c] || {}).length} de ${equiposDe(c).filter(t => !t.ph).length} cargados en ${esc(D.comps[c].nombre)}.</p>
     ${Object.keys(S.escudos[c] || {}).length ? `<button class="btn ghost sm" data-act="escBorrar">Quitar todos los de ${esc(D.comps[c].corto)}</button>` : ''}</div>
   ${c === 'LPF' ? `<div class="card"><h3>5 · Promedios</h3><p class="small">Estado: ${S.promedios.LPF ? `<span class="tag ok">CARGADA</span> base de ${Object.keys(S.promedios.LPF.base || {}).length} equipos` : '<span class="tag au">SIN BASE</span>'}</p>
@@ -924,8 +942,7 @@ Esta es la tabla:
 `;
 let fxPendiente = null;
 function achicar(file) { return new Promise((ok, mal) => { const fr = new FileReader(); fr.onerror = mal; fr.onload = () => { const im = new Image(); im.onerror = mal; im.onload = () => {
-  const L = 96, k = Math.min(1, L / Math.max(im.width, im.height)), w = Math.round(im.width * k), h = Math.round(im.height * k), cv = document.createElement('canvas'); cv.width = L; cv.height = L;
-  cv.getContext('2d').drawImage(im, (L - w) / 2, (L - h) / 2, w, h); let u = cv.toDataURL('image/webp', .85); if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/png'); ok(u); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
+  ok(encuadrar(im)); }; im.src = fr.result; }; fr.readAsDataURL(file); }); }
 function revisarFixture(c, txt) {
   const i = txt.indexOf('{'), j = txt.lastIndexOf('}'); if (i < 0) throw new Error('No encuentro el JSON.');
   const J = JSON.parse(txt.slice(i, j + 1)); if (!Array.isArray(J.fechas)) throw new Error('Falta la lista "fechas".');
