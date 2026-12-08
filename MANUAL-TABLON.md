@@ -96,3 +96,6 @@ El creador del grupo elige cuál se usa tocándola. En las dos, el ×2 duplica u
 - **Mi cuenta** → **Comprar Tablón Pro con Mercado Pago**. Es un solo pago por toda la temporada (precio de lanzamiento hasta el 24 de enero).
 - Al volver de Mercado Pago, Pro se activa solo. Si no, tocar **Ya pagué: verificar**.
 - Las claves **TBL-…** siguen sirviendo para regalar Pro.
+
+## Manual en PDF
+- **Mi cuenta** → **Manual de uso** → **Descargar**: el manual completo de Tablón con índice y capturas (archivo `manual-tablon.pdf` del repo).

@@ -575,6 +575,7 @@ V.cuenta = () => `<h2>Mi cuenta</h2>
     <div class="tiny muted b" style="margin-top:12px">¿Te regalaron una clave?</div><div class="row"><input id="clave" placeholder="TBL-XXXX-XXXX" autocapitalize="characters"><button class="btn sm" data-act="canjear">Activar</button></div>
     ${PRO.cobros ? '' : `<a class="small" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">¿No tenés clave? Pedila por WhatsApp</a>`}`}</div>
   ${S.user ? `<div class="card"><div class="tiny muted b">Tu código de usuario</div><div class="row" style="margin-top:6px"><code class="small" style="word-break:break-all">${esc(S.user.uid)}</code><button class="btn sm ghost" data-act="copiar" data-t="${esc(S.user.uid)}">Copiar</button></div><p class="tiny muted" style="margin-top:6px">Sirve para darte permisos de administrador.</p></div>` : ''}
+  <div class="card row"><div class="tic">${ic('lista', 24)}</div><div class="sp"><b>Manual de uso</b><div class="tiny muted">Todo Tablón explicado, con capturas (PDF)</div></div><a class="btn sm" href="manual-tablon.pdf" target="_blank" rel="noopener" download="Manual-Tablon.pdf">Descargar</a></div>
   ${S.admin ? `<button class="btn block" data-go="admin">${ic('llave', 18)} Panel de administración</button>` : ''}
   ${firma()}`;
 
