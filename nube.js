@@ -3,7 +3,7 @@
 const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('tablon.' + k)); return v == null ? d : v; } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem('tablon.' + k, JSON.stringify(v)); } catch (e) {} } };
 const COMPS = ['LPF', 'PN', 'FA'];
-const COPAS = ['CA']; // copas: solo cuadro (fixtures/CA) y resultados (resultados/CA)
+const COPAS = ['CA', 'LIB']; // copas: solo cuadro (fixtures/CA) y resultados (resultados/CA)
 const S = { LS, modo: 'local', listo: false, user: null, admin: false, premium: false, nombre: LS.get('nombre', ''),
   res: {}, fxOf: {}, prode: LS.get('prode', {}), grupos: [], _l: [],
   escudos: {}, escudosOn: true, promedios: {}, miClub: LS.get('miClub', '') };
