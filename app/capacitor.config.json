@@ -1,0 +1,14 @@
+{
+  "appId": "com.thedomstudio.tablon",
+  "appName": "Tablón",
+  "webDir": "shell",
+  "server": {
+    "url": "https://thedomstudioweb.github.io/Tablon/?app=1",
+    "allowNavigation": ["thedomstudioweb.github.io"]
+  },
+  "android": { "backgroundColor": "#0A0A0A" },
+  "plugins": {
+    "FirebaseAuthentication": { "skipNativeAuth": true, "providers": ["google.com"] },
+    "SplashScreen": { "backgroundColor": "#0A0A0A" }
+  }
+}

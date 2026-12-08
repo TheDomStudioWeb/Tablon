@@ -1171,6 +1171,24 @@ document.addEventListener('input', e => { const el = e.target.closest('[data-ch=
 window.addEventListener('hashchange', () => { if (location.hash !== '#dt') dtStop(); render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); P.instalar = e; });
 S.on(() => { if (location.hash === '#dt' && P.timer) return; render(); });
+/* ===== Widget de Android (solo en el APK): resumen de tu club para la pantalla de inicio ===== */
+let widgetTimer = null, widgetUlt = '';
+function datosWidget() {
+  const id = S.miClub; if (!id) return { sin: 1 };
+  const t = club(id), c = compDe(id), R = S.res[c] || {}, fx = fixture(c);
+  const tb = c === 'LPF' ? tablaLPF('AN') : M.tabla(compE(c).zonas[M.zonaDe(compE(c), id)] || [], fx, R), pos = tb.findIndex(x => x.id === id) + 1, row = tb[pos - 1] || {};
+  const lado = (p, f) => { const loc = p.h === id, r = club(loc ? p.a : p.h), d = inicioPartido(p, f);
+    return { id: p.id, c, loc, rn: r.n, rc: r.c, resc: escudo(r.id), ts: d ? d.getTime() : 0, hora: p.t || '', fecha: f.n, rs: R[p.id] || null }; };
+  const prox = [], jug = [];
+  fx.fechas.forEach(f => f.ps.forEach(p => { if (p.h !== id && p.a !== id) return; const r = R[p.id]; if (r && r.e === 'F') jug.push(lado(p, f)); else if (prox.length < 3) prox.push(lado(p, f)); }));
+  const u = jug.pop();
+  return { n: t.n, cc: t.c, col: t.col || null, esc: escudo(id), comp: D.comps[c].corto, pos, pts: row.pts || 0, pj: row.pj || 0,
+    tabla: c === 'LPF' ? 'Anual' : 'Zona ' + (M.zonaDe(compE(c), id) || ''), prox, ult: u ? { rc: u.rc, rn: u.rn, loc: u.loc, gf: u.loc ? u.rs.l : u.rs.v, gc: u.loc ? u.rs.v : u.rs.l } : null,
+    proyecto: 'tablon-app', ts: Date.now() }; }
+function publicarWidget() { if (!S.nativo || !S.listo) return; clearTimeout(widgetTimer); widgetTimer = setTimeout(() => { try {
+  const o = datosWidget(), k = JSON.stringify(Object.assign({}, o, { ts: 0 })); if (k === widgetUlt) return; widgetUlt = k;
+  window.Capacitor.registerPlugin('TablonWidget').publicar({ json: JSON.stringify(o) }).catch(() => {}); } catch (e) { console.warn('widget', e); } }, 1200); }
+S.on(publicarWidget);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
 })();

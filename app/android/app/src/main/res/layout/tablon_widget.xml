@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fondo"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:id="@+id/w_esc" android:layout_width="34dp" android:layout_height="34dp"
+            android:background="@drawable/widget_escudo" android:padding="5dp" android:scaleType="fitCenter" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="10dp" android:orientation="vertical">
+            <TextView android:id="@+id/w_club" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/w_tabla" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#D4AF37" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+        </LinearLayout>
+        <TextView android:id="@+id/w_act" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:padding="4dp" android:textColor="#8A8F98" android:textSize="10sp" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/w_estado" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:letterSpacing="0.08" android:textColor="#A8A49A" android:textSize="10sp" android:textStyle="bold" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/w_marcador" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#FFFFFF" android:textSize="26sp" android:textStyle="bold" android:maxLines="1" />
+        <ImageView android:id="@+id/w_resc" android:layout_width="26dp" android:layout_height="26dp"
+            android:layout_marginStart="12dp" android:background="@drawable/widget_escudo" android:padding="4dp" android:scaleType="fitCenter" />
+        <TextView android:id="@+id/w_rival" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:layout_marginStart="8dp" android:textColor="#E8E6DF" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/w_ult" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:textColor="#8A8F98" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

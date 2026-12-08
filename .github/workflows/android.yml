@@ -1,0 +1,82 @@
+name: APK Android de Tablón
+
+# La app del teléfono carga la web publicada, así que solo hace falta recompilar
+# cuando cambia la parte nativa (carpeta app/: widget, login, ícono).
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Dependencias
+        run: npm ci
+
+      - name: Preparar Android
+        run: npx cap sync android
+
+      - name: Archivos privados (secretos)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          TABLON_KEYSTORE_BASE64: ${{ secrets.TABLON_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ] || [ -z "$TABLON_KEYSTORE_BASE64" ]; then
+            echo "::warning::Faltan secretos (GOOGLE_SERVICES_JSON y/o TABLON_KEYSTORE_BASE64): se compila una versión de prueba sin firma y sin login de Google."
+            echo "PRUEBA=1" >> $GITHUB_ENV
+          else
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "$TABLON_KEYSTORE_BASE64" | base64 -d > android/app/tablon.keystore
+          fi
+
+      - name: Compilar APK
+        env:
+          TABLON_KEYSTORE_PASSWORD: ${{ secrets.TABLON_KEYSTORE_PASSWORD }}
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          if [ "$PRUEBA" = "1" ]; then
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk ../../Tablon.apk
+          else
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk ../../Tablon.apk
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tablon-apk
+          path: Tablon.apk
+
+      - name: Publicar en Releases (enlace fijo para descargar en el teléfono)
+        if: env.PRUEBA != '1'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-${{ github.run_number }}
+          name: Tablón ${{ github.run_number }}
+          make_latest: true
+          files: Tablon.apk
+          body: |
+            APK de Tablón (compilación ${{ github.run_number }}).
+            Descargá **Tablon.apk** desde el teléfono e instalala.

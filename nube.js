@@ -61,13 +61,23 @@ if (cfg && cfg.apiKey && window.firebase) {
   } catch (e) { console.error(e); local(); }
 } else local();
 
+const CAP = window.Capacitor, NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
+S.nativo = NATIVO;
 S.login = async () => {
   if (!auth) return;
+  if (NATIVO) {  // APK: login nativo de Google (la ventana web de Google no funciona dentro de la app)
+    const FA = CAP.registerPlugin('FirebaseAuthentication');
+    const r = await FA.signInWithGoogle();
+    const tok = r && r.credential && r.credential.idToken;
+    if (!tok) throw new Error('No se pudo entrar con Google');
+    await auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(tok));
+    return;
+  }
   const p = new firebase.auth.GoogleAuthProvider();
   try { await auth.signInWithPopup(p); }
   catch (e) { if (/popup|cancel|operation-not-supported/.test(e.code || '')) await auth.signInWithRedirect(p); else throw e; }
 };
-S.logout = () => auth && auth.signOut();
+S.logout = async () => { if (NATIVO) { try { await CAP.registerPlugin('FirebaseAuthentication').signOut(); } catch (e) {} } return auth && auth.signOut(); };
 
 /* ---- Resultados y fixture (solo administradores) ---- */
 S.guardarResultados = async (c, mapa) => {
