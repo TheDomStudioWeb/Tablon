@@ -17,33 +17,20 @@ Un día con Libertadores y Sudamericana a la vez gasta unos 2 pedidos al empezar
 
 **Copa Argentina:** se sigue en vivo solo si el partido tiene **fecha cargada** (en la app, tocá el partido → «Fecha y sede»). Sin fecha, el worker no sabe cuándo buscarlo.
 
-## Qué necesitás crear (todo gratis)
+## Cómo se publica (sin instalar nada)
 
-1. **Cuenta en API-Football** → https://www.api-football.com → copiá tu *API key*.
-2. **Cuenta de servicio de Google** (para que el worker escriba en Firestore):
-   - Firebase Console → ⚙️ Configuración del proyecto → **Cuentas de servicio** → *Generar nueva clave privada*. Descarga un JSON.
-   - De ese JSON vas a usar tres cosas: `project_id`, `client_email` y `private_key`.
-3. **Cuenta en Cloudflare** → https://dash.cloudflare.com (gratis).
+GitHub lo publica solo en Cloudflare cada vez que cambia el worker o `data.js` (workflow `.github/workflows/worker.yml`). Solo hay que cargar **una vez** estos 6 secretos en GitHub → repo Tablon → **Settings → Secrets and variables → Actions → New repository secret**:
 
-## Instalar (una vez)
+| Secreto | De dónde sale |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → tu perfil → API Tokens → Create Token → plantilla «Edit Cloudflare Workers» |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare → Workers & Pages → a la derecha, «Account ID» |
+| `API_FOOTBALL_KEY` | tu clave de api-football.com |
+| `SA_CLIENT_EMAIL` | Firebase → Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada → en el JSON, `client_email` |
+| `SA_PRIVATE_KEY` | del mismo JSON, `private_key` (se puede pegar tal cual, en una o varias líneas) |
+| `TEST_TOKEN` | una palabra cualquiera, para la prueba manual |
 
-Desde esta carpeta `worker/`, con Node instalado:
-
-```bash
-npm install -g wrangler
-wrangler login
-
-# Confirmá/ajustá en wrangler.toml los IDs de cada torneo (LEAGUE_...).
-
-# Cargá los secretos (te los pide uno por uno):
-wrangler secret put API_FOOTBALL_KEY
-wrangler secret put FB_PROJECT_ID        # ej: tablon-app
-wrangler secret put SA_CLIENT_EMAIL      # client_email del JSON
-wrangler secret put SA_PRIVATE_KEY       # private_key del JSON (pegala completa, con los \n)
-wrangler secret put TEST_TOKEN           # una palabra cualquiera, ej: probar123
-
-wrangler deploy
-```
+Después: pestaña **Actions → «Publicar worker de datos en vivo» → Run workflow**. Si falta un secreto, el paso «Revisar que estén los secretos» dice cuál.
 
 ## Probarlo sin esperar al cron
 
@@ -71,6 +58,6 @@ El worker empareja los nombres de la API con los clubes de Tablón (los toma dir
 El worker escribe en `resultados/{torneo}.m[idPartido]` con la misma forma que la app ya lee: `{ l, v, e, min, p, ev:[{t,q,m,j}] }` (`p` = quién ganó por penales). En las copas arma los cruces igual que la app (cuadro, grupos, series de ida y vuelta), así los ganadores avanzan solos. No hay que tocar nada en la app. Si cargás algo a mano y después el worker trae ese partido, lo pisa con el dato de la API (salvo que ya esté finalizado en Firestore, que no lo vuelve a tocar).
 
 
-## Importante al publicar
+## Importante
 
-El worker lee `../data.js` (los datos de la app). Hay que correr `wrangler deploy` desde la carpeta `worker/` del repo completo, y volver a publicarlo cuando cambien los equipos o las copas en `data.js`.
+El worker lee `../data.js` (los datos de la app). Como se publica solo desde GitHub, cada cambio de equipos o copas en `data.js` vuelve a publicar el worker sin hacer nada.

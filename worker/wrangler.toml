@@ -11,6 +11,7 @@ crons = ["*/15 18-23,0-2 * * *"]
 
 # Variables NO secretas (se pueden editar acá):
 [vars]
+FB_PROJECT_ID = "tablon-app"   # proyecto de Firebase de Tablón
 # La temporada se toma sola del año en curso.
 # IDs de torneo en API-Football (confirmalos con tu clave, ver README). Dejar vacío = no se sigue.
 LEAGUE_LPF = "128"   # Liga Profesional (Primera División)
@@ -20,9 +21,6 @@ LEAGUE_LIB = "13"    # CONMEBOL Libertadores
 LEAGUE_SUD = "11"    # CONMEBOL Sudamericana
 LEAGUE_AFA = ""      # Supercopas y Recopas: varios IDs separados por coma (Trofeo de Campeones, Supercopa Argentina, Recopa Sudamericana...)
 
-# Los SECRETOS no van acá. Se cargan una vez con "wrangler secret put":
-#   API_FOOTBALL_KEY   clave de api-football.com (plan free)
-#   FB_PROJECT_ID      id del proyecto de Firebase (ej. tablon-app)
-#   SA_CLIENT_EMAIL    client_email de la cuenta de servicio de Google
-#   SA_PRIVATE_KEY     private_key de la cuenta de servicio (con los \n tal cual)
-#   TEST_TOKEN         una palabra cualquiera, para la prueba manual por URL
+# Los SECRETOS no van acá: se cargan una vez en GitHub (Settings → Secrets and variables → Actions)
+# y el workflow .github/workflows/worker.yml los pasa al publicar:
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, API_FOOTBALL_KEY, SA_CLIENT_EMAIL, SA_PRIVATE_KEY, TEST_TOKEN

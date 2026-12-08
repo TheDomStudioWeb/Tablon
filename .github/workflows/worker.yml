@@ -1,0 +1,55 @@
+name: Publicar worker de datos en vivo
+
+# Publica el worker en Cloudflare cada vez que cambia el worker o los datos de la app (data.js).
+# No hace falta instalar nada en la PC: los secretos se cargan una vez en
+# GitHub → Settings → Secrets and variables → Actions.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', 'data.js', '.github/workflows/worker.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: worker
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que estén los secretos
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          SA_CLIENT_EMAIL: ${{ secrets.SA_CLIENT_EMAIL }}
+          SA_PRIVATE_KEY: ${{ secrets.SA_PRIVATE_KEY }}
+          TEST_TOKEN: ${{ secrets.TEST_TOKEN }}
+        run: |
+          falta=""
+          for s in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID API_FOOTBALL_KEY SA_CLIENT_EMAIL SA_PRIVATE_KEY TEST_TOKEN; do
+            [ -z "${!s}" ] && falta="$falta $s"
+          done
+          if [ -n "$falta" ]; then
+            echo "::error::Faltan estos secretos en GitHub (Settings → Secrets and variables → Actions):$falta"
+            exit 1
+          fi
+
+      - name: Publicar en Cloudflare
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: worker
+          secrets: |
+            API_FOOTBALL_KEY
+            SA_CLIENT_EMAIL
+            SA_PRIVATE_KEY
+            TEST_TOKEN
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          SA_CLIENT_EMAIL: ${{ secrets.SA_CLIENT_EMAIL }}
+          SA_PRIVATE_KEY: ${{ secrets.SA_PRIVATE_KEY }}
+          TEST_TOKEN: ${{ secrets.TEST_TOKEN }}
