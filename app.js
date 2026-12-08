@@ -366,6 +366,15 @@ function grupos() {
   <div class="card"><div class="row"><input id="gCode" placeholder="Código del grupo" maxlength="6" autocapitalize="characters"><button class="btn sm" data-act="unirGrupo">Sumarme</button></div>
   ${S.premium ? `<div class="row" style="margin-top:10px"><input id="gNom" placeholder="Nombre del grupo nuevo" maxlength="40"><button class="btn fill sm" data-act="crearGrupo">Crear</button></div>` : '<p class="small lock" style="margin-top:10px">Crear grupos es parte de Tablón Pro.</p>'}</div>`;
 }
+/* Pronósticos de los integrantes: se ven recién cuando el partido cierra (así nadie copia); antes, solo si ya cargó */
+function pronosGrupo(g, data, c) {
+  const fx = fixture(c), n = P.fecha['gr' + c] || fechaActual(c), f = fx.fechas.find(x => x.n === n) || fx.fechas[0], R = S.res[c] || {};
+  const nom = u => (data[u] || {}).nombre || g.nombres?.[u] || 'Sin nombre';
+  const filas = f.ps.map(p => { const H = club(p.h), A = club(p.a), cerr = cerradoProde(c, p, f), r = R[p.id];
+    return `<div class="pg"><div class="row b small">${badge(H)}${esc(H.c)} <span class="muted">${r && r.l != null ? r.l + ' - ' + r.v : 'vs'}</span> ${esc(A.c)}${badge(A)}</div><div class="pgu">${g.miembros.map(u => { const pk = ((data[u] || {}).picks || {})[p.id], x2 = ((data[u] || {}).picks || {})['x2|' + c + '-' + f.n] === p.id;
+      return `<span class="pgi ${pk ? 'ok' : ''}">${esc(nom(u))} <b>${pk ? (cerr ? pk.join('-') : '✓') : '—'}</b>${x2 && cerr ? ' <b class="x2t">×2</b>' : ''}</span>`; }).join('')}</div></div>`; }).join('');
+  return `<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><button class="icbtn" data-act="fechaGr" data-g="${g.id}" data-d="-1" aria-label="Fecha anterior">‹</button><div class="c"><div class="tiny muted b">Pronósticos · ${esc(D.comps[c].corto)}</div><div class="cz b">Fecha ${f.n}</div></div><button class="icbtn" data-act="fechaGr" data-g="${g.id}" data-d="1" aria-label="Fecha siguiente">›</button></div>
+  <p class="tiny muted" style="margin:6px 0">✓ = ya cargó su pronóstico. Los resultados de cada uno se muestran cuando el partido cierra, 10 minutos antes de empezar, así nadie copia.</p>${filas}</div>`; }
 async function verGrupo(id, vista) {
   const g = S.grupos.find(x => x.id === id); if (!g) return;
   if (!P._gdata || P._gdata.id !== id) { abrirSheet('<div class="empty">Calculando el ranking…</div>'); P._gdata = { id, data: await S.picksDe(g.miembros) }; }
@@ -381,8 +390,10 @@ async function verGrupo(id, vista) {
   <div class="podio">${filas.slice(0, 3).map((x, i) => `<div class="pd p${i + 1}"><div class="pdn">${i + 1}</div><b>${esc(x.n)}</b><span>${porFecha ? x.fecha : x.pts} pts</span></div>`).join('')}</div>
   <table class="tb" style="margin-top:8px"><thead><tr><th>#</th><th style="text-align:left">Jugador</th><th>Exactos</th><th>PTS</th></tr></thead><tbody>${filas.map((x, i) => `<tr><td>${i + 1}</td><td class="n">${esc(x.n)}${x.u === S.user.uid ? ' <span class="tag au">VOS</span>' : ''}</td><td>${x.ex}</td><td class="pts">${porFecha ? x.fecha : x.pts}</td></tr>`).join('')}</tbody></table>
   <div class="row wrapf" style="margin-top:12px"><a class="btn sm fill" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Compartir por WhatsApp</a><button class="btn sm ghost" data-act="copiar" data-t="${esc('Sumate a mi Prode «' + g.nombre + '» en Tablón con el código ' + g.code + ' 👉 ' + location.origin)}">Copiar invitación</button></div>
-  <div class="card" style="margin-top:12px"><div class="tiny muted b">Reglas del grupo</div><p class="small" style="margin:4px 0">${esc(M.REGLAS[reglas].d)}. Más el ×2 de cada fecha.</p>
-  ${dueño ? `<div class="chips">${Object.entries(M.REGLAS).map(([k, r]) => `<button class="chip ${reglas === k ? 'on' : ''}" data-act="grupoReglas" data-id="${id}" data-v="${k}">${r.n}</button>`).join('')}</div>` : ''}</div>`);
+  ${pronosGrupo(g, data, c)}
+  <div class="card" style="margin-top:12px"><div class="tiny muted b">Reglas del grupo${dueño ? ' · como creador, elegís cuál se usa' : ''}</div>
+  ${Object.entries(M.REGLAS).map(([k, r]) => `<div class="regla ${reglas === k ? 'on' : ''}"${dueño ? ` data-act="grupoReglas" data-id="${id}" data-v="${k}" role="button"` : ''}><b>${reglas === k ? '● ' : '○ '}${esc(r.n)}</b><span class="small">${esc(r.d)}.</span></div>`).join('')}
+  <p class="tiny muted" style="margin-top:6px">En las dos, el ×2 duplica los puntos del partido que elijas en cada fecha.</p></div>`);
 }
 
 /* ===== Modo DT ===== */
@@ -1018,6 +1029,7 @@ document.addEventListener('click', async e => {
         case 'crearGrupo': { const nm = $('#gNom').value.trim(); if (!nm) return toast('Poné un nombre para el grupo'); const code = await S.crearGrupo(nm); toast('Grupo creado. Código: ' + code, 5000); return render(); }
         case 'unirGrupo': { const nm = await S.unirGrupo($('#gCode').value); toast('Te sumaste a ' + nm); return render(); }
         case 'verGrupo': P._gdata = null; return verGrupo(d.id);
+        case 'fechaGr': { const c = P.comp, fx = fixture(c), cur = P.fecha['gr' + c] || fechaActual(c), i = fx.fechas.findIndex(x => x.n === cur), nx = fx.fechas[Math.max(0, Math.min(fx.fechas.length - 1, i + +d.d))]; P.fecha['gr' + c] = nx.n; return verGrupo(d.g); }
         case 'grupoVista': return verGrupo(d.id, d.v);
         case 'grupoReglas': await S.guardarReglas(d.id, d.v); toast('Reglas actualizadas'); return verGrupo(d.id);
         case 'x2': S.setPick(d.k, S.prode[d.k] === d.id ? null : d.id); return render();

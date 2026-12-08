@@ -71,3 +71,12 @@ El worker de datos en vivo carga solo los resultados, el minuto, los goles, las 
 - «¿De dónde salen los goleadores?» → De los goles con autor cargados en el minuto a minuto. Si cargás el gol sin nombre, no suma a goleadores.
 
 **Dirección de arte usada (06/12/2026):** «Pizarra con camiseta», mezcla de las direcciones B y C. Concepto: el pizarrón del DT (fondo verde pizarra, trazos y anotaciones en tiza) que se pone la camiseta de tu club. Estructura: en Inicio, arriba la «camiseta» de tu club (franja con sus colores, fecha en números grandes tipo dorsal, cuenta regresiva y accesos); sin club elegido, una media cancha dibujada en tiza invita a elegirlo. Debajo, dos atajos (Prode y Modo DT), la fecha, la tabla y enlaces en lista. Gesto: la app se tiñe con los colores del club elegido (la camiseta del Inicio y la muesca de la barra de abajo). Tipos: Anton (números y títulos), Archivo (texto), Kalam (anotaciones a mano). Acciones en tiza amarilla. Sin emojis: íconos de línea. Descartadas: negro + dorado con Cinzel (versión inicial) y «Tablero de cancha» (dirección A).
+
+
+## Ver los pronósticos del grupo
+Dentro de cada grupo (Prode → tocar el grupo), la sección **Pronósticos** muestra, fecha por fecha, qué cargó cada integrante. Antes de que cierre el partido solo aparece ✓ (ya cargó) o — (no cargó); el resultado que puso cada uno se ve recién cuando el partido cierra, 10 minutos antes de empezar, para que nadie copie.
+
+## Reglas del grupo
+- **Clásica:** 3 puntos por resultado exacto, 1 por acertar ganador o empate.
+- **Con diferencia:** 5 por exacto, 3 por acertar ganador y diferencia de gol, 1 por acertar solo ganador o empate.
+El creador del grupo elige cuál se usa tocándola. En las dos, el ×2 duplica un partido por fecha.
