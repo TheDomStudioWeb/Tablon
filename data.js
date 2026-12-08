@@ -117,8 +117,39 @@ const CLASICOS_LPF = [['boca','river'],['racing','independiente'],['newells','ce
  ['atl-tucuman','central-cordoba'],['barracas','riestra'],['defensa','sarmiento'],['instituto','union'],['tigre','velez'],
  ['asc-final','asc-reducido']];
 
+/* ===== Copas ===== */
+/* Copa Argentina 2027: 64 clasificados (Boletín AFA 6812 y tablas finales 2026).
+   Clubes de la Primera B y la Primera C que no están en las ligas de Tablón: */
+const COPA_EXTRAS = [
+ C('arsenal','Arsenal (Sarandí)','ARS','Sarandí, Avellaneda','Buenos Aires','Julio Humberto Grondona',16300,1957,'El Arse',['#7CC0EA','#D50A1E'],60),
+ C('italiano','Sportivo Italiano','SPI','Ciudad Evita','Buenos Aires','República de Italia',null,null,null,null,55),
+ C('talleres-re','Talleres (Remedios de Escalada)','TRE','Remedios de Escalada','Buenos Aires','Talleres',null,null,null,null,55),
+ C('camioneros','Deportivo Camioneros','CAM','Esteban Echeverría','Buenos Aires','Hugo Moyano',null,null,null,null,55),
+ C('lujan','Luján','LUJ','Luján','Buenos Aires','Luján',null,null,null,null,52),
+ C('berazategui','Berazategui','BER','Berazategui','Buenos Aires','Berazategui',null,null,null,null,52),
+ C('canuelas','Cañuelas','CAÑ','Cañuelas','Buenos Aires','Cañuelas',null,null,null,null,52),
+ C('pc-4','4.º de la Primera C','PC4','A definir','','A definir',null,null,'A definir',null,50,{ph:1})
+];
+const LPF_2026 = LPF.filter(t => !t.ph && t.id !== 'godoy-cruz').map(t => t.id).concat(['aldosivi','estudiantes-rc']);
+const COPAS = {
+  CA: { id:'CA', nombre:'Copa Argentina', corto:'Copa Arg.', edicion:2027,
+    formato:'64 equipos de todas las categorías: los 30 de la Liga Profesional 2026, 15 de la Primera Nacional (los 7 primeros de cada zona y el mejor 8.º), 10 del Federal A (los 5 primeros de cada zona de la Fase Campeonato), 5 de la Primera B y 4 de la Primera C. Eliminación directa desde 32avos hasta la final. Como en las ediciones anteriores, partido único en cancha neutral y, si empatan, penales (a confirmar para 2027).',
+    premio:'El campeón clasifica a la Copa Libertadores 2028.',
+    sorteo:'El cuadro suele sortearse en diciembre (el de 2026 se sorteó el 10 de diciembre de 2025).',
+    rondas:[['1','32avos'],['2','16avos'],['3','Octavos'],['4','Cuartos'],['5','Semifinales'],['6','Final']],
+    cats:[
+      { t:'Liga Profesional 2026', ids: LPF_2026 },
+      { t:'Primera Nacional', ids:['godoy-cruz','tristan-suarez','madryn','colon','atlanta','almirante','bolivar','colegiales','maipu','moron','midland','ferro','gimnasia-j','gimnasia-tiro','temperley'] },
+      { t:'Federal A', ids:['san-martin-f','cipolletti','olimpo','gim-chivilcoy','sol-america','def-ramallo','douglas','alvarado','atenas','kimberley'] },
+      { t:'Primera B Metropolitana', ids:['excursionistas','arsenal','italiano','talleres-re','camioneros'] },
+      { t:'Primera C', ids:['lujan','berazategui','canuelas','pc-4'] }
+    ],
+    extras: COPA_EXTRAS }
+};
+
 window.TABLON_DATA = {
   temporada: 2027,
+  copas: COPAS,
   comps: {
     LPF: { id:'LPF', nombre:'Liga Profesional', corto:'Primera', zonas:{ U: LPF }, inicio:'2027-01-24',
       formato:'30 equipos, todos contra todos en 30 fechas (29 + una fecha de clásicos). Apertura: fechas 1 a 15. Clausura: fechas 16 a 30. Los 16 mejores de cada torneo juegan playoffs a partido único. El 1.º de la Tabla Anual es Campeón de Liga. Dos descensos: uno por promedios y otro por Tabla Anual.',

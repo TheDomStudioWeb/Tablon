@@ -3,6 +3,7 @@
 const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('tablon.' + k)); return v == null ? d : v; } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem('tablon.' + k, JSON.stringify(v)); } catch (e) {} } };
 const COMPS = ['LPF', 'PN', 'FA'];
+const COPAS = ['CA']; // copas: solo cuadro (fixtures/CA) y resultados (resultados/CA)
 const S = { LS, modo: 'local', listo: false, user: null, admin: false, premium: false, nombre: LS.get('nombre', ''),
   res: {}, fxOf: {}, prode: LS.get('prode', {}), grupos: [], _l: [],
   escudos: {}, escudosOn: true, promedios: {}, miClub: LS.get('miClub', '') };
@@ -18,6 +19,7 @@ function local() {
   if (/[?&]admin=tablon\b/.test(location.search)) LS.set('adminLocal', true);
   S.modo = 'local'; S.admin = !!LS.get('adminLocal', false); S.premium = true;
   COMPS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = LS.get('prom.' + c, null); });
+  COPAS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); });
   S.escudosOn = LS.get('escOn', true);
   S.listo = true;
 }
@@ -34,6 +36,11 @@ if (cfg && cfg.apiKey && window.firebase) {
       db.collection('escudos').doc(c).onSnapshot(d => { S.escudos[c] = (d.exists && d.data().m) || {}; LS.set('cache.esc.' + c, S.escudos[c]); S.emit(); }, e => console.warn('escudos', e.code));
       S.promedios[c] = LS.get('cache.prom.' + c, null);
       db.collection('promedios').doc(c).onSnapshot(d => { S.promedios[c] = d.exists ? d.data() : null; LS.set('cache.prom.' + c, S.promedios[c]); S.emit(); }, e => console.warn('promedios', e.code));
+    });
+    COPAS.forEach(c => {
+      S.res[c] = LS.get('cache.res.' + c, {}); S.fxOf[c] = LS.get('cache.fx.' + c, null);
+      db.collection('resultados').doc(c).onSnapshot(d => { S.res[c] = (d.exists && d.data().m) || {}; LS.set('cache.res.' + c, S.res[c]); S.emit(); }, e => console.warn('resultados', e.code));
+      db.collection('fixtures').doc(c).onSnapshot(d => { S.fxOf[c] = d.exists ? d.data() : null; LS.set('cache.fx.' + c, S.fxOf[c]); S.emit(); }, e => console.warn('fixtures', e.code));
     });
     S.escudosOn = LS.get('cache.escOn', true);
     db.collection('escudos').doc('config').onSnapshot(d => { S.escudosOn = !d.exists || d.data().on !== false; LS.set('cache.escOn', S.escudosOn); S.emit(); }, () => {});

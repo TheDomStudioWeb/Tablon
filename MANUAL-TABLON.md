@@ -22,6 +22,13 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - Federal A: bajan Sarmiento de Resistencia, Tucumán Central, Sol de Mayo y Santamarina al nuevo Torneo Argentino del Interior.
 - Los equipos no cambian solos: los actualiza el administrador (en el código de datos) cuando se confirma cada ascenso o descenso. Los lugares todavía a definir aparecen en gris.
 
+## Copa Argentina 2027 (menú ☰ → Copas, o desde Inicio)
+- **Cuadro:** los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). Hasta que salga el sorteo muestra el aviso «Todavía no se sorteó el cuadro». Si tu club juega la Copa, arriba aparece su camino.
+- **Clasificados:** los 64 equipos por categoría: 30 de la Liga Profesional 2026, 15 de la Primera Nacional, 10 del Federal A, 5 de la Primera B y 4 de la Primera C (el 4.º de la C todavía a definir).
+- **Cómo se juega:** eliminación directa a partido único en cancha neutral; si empatan, penales. El campeón va a la Copa Libertadores 2028.
+- **Admin, cargar el sorteo:** en Copas, «Copiar texto para la IA», pegarlo en una IA con el cuadro oficial y pegar los 32 partidos que devuelve (uno por renglón, en el orden del cuadro). Tablón reconoce los clubes; si aparece uno que no estaba (por ejemplo el 4.º de la C), lo agrega solo.
+- **Admin, resultados:** tocar el partido y cargar el marcador; si empatan, elegir quién ganó por penales. El ganador pasa solo a la ronda siguiente. Ahí mismo se cargan la fecha, la hora y la sede.
+
 ## Seguimiento en vivo y minuto a minuto
 En cada partido, el administrador tiene abajo el bloque «Minuto a minuto». Ahí carga, además del marcador y el estado (Final / En juego / Suspendido), el minuto actual y los eventos del partido: goles (con el minuto y el autor), tarjetas amarillas y rojas. Cada evento indica el equipo (local o visitante). Al agregar un gol, el marcador sube solo; al borrarlo, baja. El hincha ve el partido con el cartel ● EN VIVO y el minuto, y una línea de tiempo con los goles (ícono de pelota) y las tarjetas (rectángulo amarillo o rojo), cada uno con su autor y minuto, del lado del equipo que corresponde. Todo se carga a mano; no depende de ninguna fuente externa.
 

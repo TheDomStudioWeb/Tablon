@@ -303,6 +303,12 @@ nav.bot button.on{color:var(--au)}
 .tarj.am{background:var(--au2)}
 .tarj.ro{background:var(--no)}
 .evadm{display:flex;flex-direction:column;gap:4px}
+/* Copa: lista de clasificados */
+.clasif{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:6px}
+.clasif .cl{min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;text-align:left;font-size:14px;font-weight:600;border-bottom:1.5px dashed var(--line)}
+.clasif .cl .badge{width:28px;height:28px;font-size:6.5px;letter-spacing:-.02em}
+.clasif .cl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (min-width:640px){.clasif{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
