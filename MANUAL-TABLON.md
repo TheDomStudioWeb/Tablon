@@ -23,7 +23,7 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - Los equipos no cambian solos: los actualiza el administrador (en el código de datos) cuando se confirma cada ascenso o descenso. Los lugares todavía a definir aparecen en gris.
 
 ## Copa Argentina 2027 (menú ☰ → Copas, o desde Inicio)
-- **Cuadro:** los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). Hasta que salga el sorteo muestra el aviso «Todavía no se sorteó el cuadro». Si tu club juega la Copa, arriba aparece su camino.
+- **Cuadro:** en «Llave», el cuadro completo de eliminación directa (se desliza hacia la derecha hasta la final, con el camino de cada ganador marcado en dorado y tu club resaltado); en «Por ronda», los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). Hasta que salga el sorteo muestra el aviso «Todavía no se sorteó el cuadro». Si tu club juega la Copa, arriba aparece su camino.
 - **Clasificados:** los 64 equipos por categoría: 30 de la Liga Profesional 2026, 15 de la Primera Nacional, 10 del Federal A, 5 de la Primera B y 4 de la Primera C (el 4.º de la C todavía a definir).
 - **Cómo se juega:** eliminación directa a partido único en cancha neutral; si empatan, penales. El campeón va a la Copa Libertadores 2028.
 - **Admin, cargar el sorteo:** en Copas, «Copiar texto para la IA», pegarlo en una IA con el cuadro oficial y pegar los 32 partidos que devuelve (uno por renglón, en el orden del cuadro). Tablón reconoce los clubes; si aparece uno que no estaba (por ejemplo el 4.º de la C), lo agrega solo.

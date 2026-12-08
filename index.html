@@ -309,6 +309,24 @@ nav.bot button.on{color:var(--au)}
 .clasif .cl .badge{width:28px;height:28px;font-size:6.5px;letter-spacing:-.02em}
 .clasif .cl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (min-width:640px){.clasif{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Copa: llave de eliminación directa (64 equipos) */
+.kc-wrap{overflow-x:auto;margin:0 -16px;padding:0 16px 12px;-webkit-overflow-scrolling:touch}
+.kc{display:grid;grid-template-columns:repeat(6,150px);grid-template-rows:30px repeat(32,54px);column-gap:22px;width:max-content}
+.kc .kt{position:sticky;top:0;font:700 11px/30px Archivo,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);text-align:center}
+.kc .cell{position:relative;display:flex;align-items:center}
+.kc .cell .lm{width:100%;position:relative;z-index:1;padding:4px 7px}
+.kc .lm div{line-height:20px}
+.kc .lm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kc .lm em{font-style:normal;color:var(--mu);font-weight:400}
+.kc .lm .yo span{color:var(--au)}
+.kc .pen{font-style:normal;font-size:9px;margin-left:2px;color:var(--mu)}
+.kc .cell.par::after,.kc .cell.impar::after{content:'';position:absolute;right:-12px;width:12px;border-right:1.5px solid var(--line)}
+.kc .cell.par::after{top:50%;bottom:0;border-top:1.5px solid var(--line)}
+.kc .cell.impar::after{top:0;bottom:50%;border-bottom:1.5px solid var(--line)}
+.kc .cell:not(.r0)::before{content:'';position:absolute;left:-11px;top:50%;width:11px;border-top:1.5px solid var(--line)}
+.kc .cell.ok::after{border-color:var(--au)}
+.kc .cell.mio .lm{border-color:var(--au);box-shadow:0 0 0 1px var(--au)}
+.kc .cell.fin .lm{border-color:var(--au);background:var(--panel2)}
 </style>
 </head>
 <body>

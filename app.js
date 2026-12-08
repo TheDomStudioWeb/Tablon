@@ -563,9 +563,10 @@ V.copas = () => {
   ${tab === 'cuadro' ? `${!K.sorteado ? `<div class="aviso">${ic('reloj')}<div><b>Todavía no se sorteó el cuadro.</b> ${esc(CUP.sorteo)} Cuando salga, se carga acá y vas a ver todos los cruces hasta la final.</div></div>` : ''}
     ${miHTML}
     ${K.campeon ? `<div class="hero c"><div class="kick">Campeón de la Copa Argentina ${CUP.edicion}</div><div class="row" style="justify-content:center;margin-top:8px">${badge(club(K.campeon), 'lg')}<h2>${esc(club(K.campeon).n)}</h2></div></div>` : ''}
-    ${K.sorteado ? `<div class="chips" style="margin:6px 0 10px">${CUP.rondas.map(([n, t]) => `<button class="chip ${rd === n ? 'on' : ''}" data-act="copaRonda" data-v="${n}">${t}</button>`).join('')}</div>
+    ${K.sorteado ? `<div class="chips" style="margin:6px 0 10px">${[['llave','Llave'],['ronda','Por ronda']].map(([k, t]) => `<button class="chip ${(P.copaVista || 'llave') === k ? 'on' : ''}" data-act="copaVista" data-v="${k}">${t}</button>`).join('')}</div>
+      ${(P.copaVista || 'llave') === 'llave' ? llaveCA(K, mi) : `<div class="chips" style="margin:0 0 10px">${CUP.rondas.map(([n, t]) => `<button class="chip ${rd === n ? 'on' : ''}" data-act="copaRonda" data-v="${n}">${t}</button>`).join('')}</div>
       <div class="card">${ps.map(p => filaPartido(p, 'CA')).join('')}</div>
-      <p class="tiny muted c">${+rd < CUP.rondas.length ? 'Los ganadores de cada par de partidos se cruzan en la ronda siguiente.' : 'Partido único por el título.'}</p>` : ''}`
+      <p class="tiny muted c">${+rd < CUP.rondas.length ? 'Los ganadores de cada par de partidos se cruzan en la ronda siguiente.' : 'Partido único por el título.'}</p>`}` : ''}`
   : tab === 'clasificados' ? cats.map(cat => `<div class="card"><h3>${esc(cat.t)} · ${cat.ids.length}</h3><div class="clasif">${cat.ids.map(id => { const t = club(id);
       return `<button class="cl${t.ph ? ' tbd' : ''}" data-go="club/${esc(id)}">${badge(t)}<span>${esc(t.ph ? t.n : corto(t))}</span></button>`; }).join('')}</div></div>`).join('')
     + `<p class="tiny muted c">Clasificación según el Boletín de la AFA y las tablas finales de 2026.</p>`
@@ -573,6 +574,19 @@ V.copas = () => {
   ${S.admin ? adminCopa() : ''}
   ${firma()}`;
 };
+/* Llave de 64: una columna por ronda; cada cruce ocupa 2^ronda renglones, así queda centrado entre los dos que lo alimentan */
+function llaveCA(K, mi) {
+  const R = S.res.CA || {};
+  const lado = (p, k) => { const id = k ? p.a : p.h, t = id ? club(id) : null, r = R[p.id], g = r && r.l != null ? (k ? r.v : r.l) : '';
+    const pen = r && r.p && r.p === (k ? 'v' : 'l') ? '<i class="pen">p</i>' : '';
+    return `<div class="${p.w && p.w === id ? 'w' : ''}${t && mi && t.id === mi.id ? ' yo' : ''}"><span>${t ? esc(corto(t)) : '<em>A definir</em>'}</span><b>${g}${pen}</b></div>`; };
+  const cols = K.rondas.map((ps, ri) => ps.map((p, i) => {
+    const cls = ['cell', 'r' + ri, ri < K.rondas.length - 1 ? (i % 2 ? 'impar' : 'par') : 'fin', p.w ? 'ok' : '', mi && (p.h === mi.id || p.a === mi.id) ? 'mio' : ''].join(' ');
+    return `<div class="${cls}" style="grid-column:${ri + 1};grid-row:${2 + i * (1 << ri)} / span ${1 << ri}"><div class="lm" data-go="partido/${p.id}">${lado(p, 0)}${lado(p, 1)}</div></div>`; }).join('')).join('');
+  const tit = CUP.rondas.map(([, t], ri) => `<div class="kt" style="grid-column:${ri + 1};grid-row:1">${t}</div>`).join('');
+  return `<p class="tiny muted" style="margin:-2px 0 8px">Deslizá hacia la derecha para seguir la llave hasta la final. Tocá un cruce para ver el partido.</p>
+  <div class="kc-wrap"><div class="kc">${tit}${cols}</div></div>`;
+}
 const PROMPT_CA = `Te paso el cuadro OFICIAL de la Copa Argentina 2027 (32avos de final). Devolveme SOLO la lista de los 32 partidos, uno por renglón, EN EL ORDEN DEL CUADRO de arriba hacia abajo (así los ganadores de los partidos 1 y 2 se cruzan en 16avos, los de 3 y 4, y así), con este formato exacto:
 Club A - Club B
 Usá el nombre completo y habitual de cada club. No agregues números, títulos ni texto antes o después.
@@ -751,6 +765,7 @@ document.addEventListener('click', async e => {
         case 'instalar': if (P.instalar) { P.instalar.prompt(); P.instalar = null; } return cerrarSheet();
         case 'copaTab': P.copaTab = d.v; return render();
         case 'copaRonda': P.copaRonda = d.v; return render();
+        case 'copaVista': P.copaVista = d.v; return render();
         case 'admCA': { const out = $('#caOut'), x = revisarCuadro($('#txtCA').value); caPendiente = null;
           if (x.errores.length) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${x.errores.map(esc).join('<br>')}</div>`; return; }
           caPendiente = x;
