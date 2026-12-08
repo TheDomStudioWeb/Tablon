@@ -22,7 +22,7 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - Federal A: bajan Sarmiento de Resistencia, Tucumán Central, Sol de Mayo y Santamarina al nuevo Torneo Argentino del Interior.
 - Los equipos no cambian solos: los actualiza el administrador (en el código de datos) cuando se confirma cada ascenso o descenso. Los lugares todavía a definir aparecen en gris.
 
-## Copa Argentina 2027 (menú ☰ → Copas, o desde Inicio)
+## Copa Argentina 2027 (pastilla «Copas» arriba del inicio, o menú ☰ → Copas)
 - **Cuadro:** en «Llave», el cuadro completo de eliminación directa (se desliza hacia la derecha hasta la final, con el camino de cada ganador marcado en dorado y tu club resaltado); en «Por ronda», los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). Hasta que salga el sorteo muestra el aviso «Todavía no se sorteó el cuadro». Si tu club juega la Copa, arriba aparece su camino.
 - **Clasificados:** los 64 equipos por categoría: 30 de la Liga Profesional 2026, 15 de la Primera Nacional, 10 del Federal A, 5 de la Primera B y 4 de la Primera C (el 4.º de la C todavía a definir).
 - **Cómo se juega:** eliminación directa a partido único en cancha neutral; si empatan, penales. El campeón va a la Copa Libertadores 2028.
