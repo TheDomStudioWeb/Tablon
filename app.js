@@ -172,6 +172,7 @@ V.inicio = () => {
   <h2>Así están ${c === 'LPF' ? (n <= 15 ? 'en el Apertura' : 'en el Clausura') : 'las posiciones'}</h2>
   <div class="card">${tablaHTML(tb.slice(0, 5), c, {})}<button class="btn ghost block sm" style="margin-top:8px" data-go="tablas">Tabla completa</button></div>
   <div class="enlaces">
+    <button data-go="fantasia">${ic('pizarra', 24)}<span class="sp"><b>Fútbol de Fantasía de Primera ${S.premium ? '' : '<span class="tag au">🔒 PRO</span>'}</b><small>Armá tu 11 con jugadores reales y sumá puntos.</small></span></button>
     <button data-go="campania">${ic('copa', 24)}<span class="sp"><b>Campaña DT ${S.premium ? '' : '<span class="tag au">🔒 PRO</span>'}</b><small>Llevá a tu club por todo el torneo.</small></span></button>
     <button data-go="clubes">${ic('escudo', 24)}<span class="sp"><b>Clubes</b><small>Apodos, fundación, estadios y su camino.</small></span></button>
     <button data-go="copas">${ic('copa', 24)}<span class="sp"><b>Copas 2027</b><small>Copa Argentina, Libertadores, Sudamericana y Supercopas.</small></span></button>
@@ -397,6 +398,7 @@ async function verGrupo(id, vista) {
   <table class="tb" style="margin-top:8px"><thead><tr><th>#</th><th style="text-align:left">Jugador</th><th>Exactos</th><th>PTS</th></tr></thead><tbody>${filas.map((x, i) => `<tr><td>${i + 1}</td><td class="n">${esc(x.n)}${x.u === S.user.uid ? ' <span class="tag au">VOS</span>' : ''}</td><td>${x.ex}</td><td class="pts">${porFecha ? x.fecha : x.pts}</td></tr>`).join('')}</tbody></table>
   <div class="row wrapf" style="margin-top:12px"><a class="btn sm fill" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener">Compartir por WhatsApp</a><button class="btn sm ghost" data-act="copiar" data-t="${esc('Sumate a mi Prode «' + g.nombre + '» en Tablón con el código ' + g.code + ' 👉 ' + location.origin)}">Copiar invitación</button></div>
   ${pronosGrupo(g, data, c)}
+  <button class="btn block" style="margin-top:12px" data-act="fGrupo" data-g="${g.id}">${ic('pizarra', 18)} Ranking de Fantasía del grupo</button>
   <div class="card" style="margin-top:12px"><div class="tiny muted b">Reglas del grupo${dueño ? ' · como creador, elegís cuál se usa' : ''}</div>
   ${Object.entries(M.REGLAS).map(([k, r]) => `<div class="regla ${reglas === k ? 'on' : ''}"${dueño ? ` data-act="grupoReglas" data-id="${id}" data-v="${k}" role="button"` : ''}><b>${reglas === k ? '● ' : '○ '}${esc(r.n)}</b><span class="small">${esc(r.d)}.</span></div>`).join('')}
   <p class="tiny muted" style="margin-top:6px">En las dos, el ×2 duplica los puntos del partido que elijas en cada fecha.</p></div>`);
@@ -504,6 +506,164 @@ function campAvanzar(K) {
   LS.set('camp', K);
 }
 function campRegistrar(K, p, r) { K.res[p.id] = r; campAvanzar(K); }
+/* ===== Fútbol de Fantasía de Primera ===== */
+const FT = window.TABLON_FANT;
+const fJ = () => (S.fant && S.fant.J) || {};
+const apellido = n => { const p = String(n || '').trim().split(' '); return p.length > 1 && p[0].length <= 3 && p[0].endsWith('.') ? p.slice(1).join(' ') : (p.length > 1 ? p.slice(1).join(' ') : n); };
+function fFechas() {
+  const fx = fixture('LPF');
+  return fx.fechas.map(f => { const ts = f.ps.map(p => inicioPartido(p, f)).filter(Boolean).map(d => d.getTime());
+    return { n: f.n, f, cierre: ts.length ? Math.min(...ts) : (f.d ? new Date(f.d + 'T00:00:00-03:00').getTime() : 0) }; });
+}
+function fAbierta() { const now = Date.now(); return fFechas().find(x => x.cierre > now) || null; }
+function fTerminada(n) { const f = fixture('LPF').fechas.find(x => x.n === n), R = S.res.LPF || {}; return !!f && f.ps.every(p => (R[p.id] || {}).e === 'F'); }
+function fSnap(eq, n) { if (!eq || !eq.snap) return null; let best = null, bk = 0; Object.entries(eq.snap).forEach(([k, v]) => { const m = +k.slice(1); if (m <= n && m > bk) { bk = m; best = v; } }); return best; }
+function fTotales(eq) {
+  const out = { total: 0, porFecha: {} }; if (!eq) return out;
+  Object.entries(S.fant.P || {}).forEach(([n, d]) => { const al = fSnap(eq, +n); if (!al) return; const r = FT.puntosFecha(al, d.p, fJ(), fTerminada(+n)); out.porFecha[n] = r; out.total += r.total; });
+  return out;
+}
+function fBorrador() {
+  if (!P.fe) { const e = S.fant.eq; P.fe = e ? { nombre: e.nombre || '', form: e.form || '4-4-2', plantel: [...(e.plantel || [])], tit: [...(e.tit || [])], cap: e.cap || null } : { nombre: '', form: '4-4-2', plantel: [], tit: [], cap: null }; }
+  return P.fe;
+}
+function fRebalance(eq) { // ajusta titulares a la formación, por puesto
+  const J = fJ(), L = FT.lineas(eq.form);
+  FT.orden.forEach(pos => {
+    let tit = eq.tit.filter(id => (J[id] || {}).pos === pos); const banco = eq.plantel.filter(id => (J[id] || {}).pos === pos && !eq.tit.includes(id));
+    while (tit.length > L[pos]) { const s = tit.pop(); eq.tit = eq.tit.filter(x => x !== s); }
+    while (tit.length < L[pos] && banco.length) { const e = banco.shift(); tit.push(e); eq.tit.push(e); }
+  });
+  if (eq.cap && !eq.tit.includes(eq.cap)) eq.cap = null;
+}
+function fCambios(eq) { // cuántos jugadores cambió respecto de la fecha anterior
+  const ab = fAbierta(); if (!ab || !S.fant.eq || ab.n <= 1) return { n: 0, libre: true, fecha: ab && ab.n };
+  const base = fSnap(S.fant.eq, ab.n - 1); if (!base) return { n: 0, libre: true, fecha: ab.n };
+  const antes = new Set([...(base.tit || []), ...(base.sup || [])]);
+  return { n: eq.plantel.filter(id => !antes.has(id)).length, libre: false, fecha: ab.n };
+}
+const fPrecio = n => FT.plata(n);
+function fFicha(id, modo, pts) {
+  const j = fJ()[id]; if (!j) return '';
+  const cap = fBorrador().cap === id || (modo === 'ver' && P._capVer === id);
+  return `<button class="fj" data-act="fJug" data-id="${id}" data-m="${modo || ''}">${badge(club(j.club))}${cap ? '<i class="fcap">C</i>' : ''}<b>${esc(apellido(j.n))}</b><small>${pts != null ? `<span class="fpts">${pts}</span> pts` : fPrecio(j.precio)}</small></button>`;
+}
+function fCancha(eq, opts) {
+  const J = fJ(), L = FT.lineas(eq.form), o = opts || {};
+  const fila = pos => { const ids = eq.tit.filter(id => (J[id] || {}).pos === pos); let h = ids.map(id => fFicha(id, o.modo, o.pts ? o.pts(id) : null)).join('');
+    for (let i = ids.length; i < L[pos]; i++) h += o.modo === 'ver' ? '' : `<button class="fj vacio" data-act="fElegir" data-pos="${pos}">+<small>${FT.puestos[pos]}</small></button>`;
+    return `<div class="ffila">${h}</div>`; };
+  const banco = []; FT.orden.forEach(pos => { const n = FT.cupo[pos] - L[pos], ids = eq.plantel.filter(id => (J[id] || {}).pos === pos && !eq.tit.includes(id));
+    for (let i = 0; i < n; i++) banco.push(ids[i] ? fFicha(ids[i], o.modo, o.pts ? o.pts(ids[i]) : null) : (o.modo === 'ver' ? '' : `<button class="fj vacio" data-act="fElegir" data-pos="${pos}">+<small>${FT.puestos[pos]}</small></button>`)); });
+  return `<div class="fcancha">${fila('DEL')}${fila('VOL')}${fila('DEF')}${fila('ARQ')}</div><div class="fbanco"><div class="tiny muted b">Suplentes</div><div class="ffila">${banco.join('')}</div></div>`;
+}
+V.fantasia = arg => {
+  const tab = arg || P.fTab || 'mi11'; P.fTab = tab;
+  if (!S.fant.cargado) { S.cargarFant(); return `<div class="empty">Cargando la Fantasía…</div>`; }
+  const J = fJ(), hay = Object.keys(J).length > 0, eq = S.fant.eq, ab = fAbierta();
+  const tabs = [['mi11', eq ? 'Mi 11' : 'Armá tu 11'], ['puntos', 'Puntos'], ['ranking', 'Ranking'], ['reglas', 'Reglamento']];
+  let h = `<div class="hero"><div class="kick">Fútbol de Fantasía de Primera</div><h2 style="margin:4px 0">${eq ? esc(eq.nombre || 'Mi 11') : 'Armá tu 11'}</h2>
+    <p class="small muted">Armá tu equipo ideal con jugadores reales y sumá puntos con lo que hacen en la cancha.</p>
+    ${ab ? `<p class="tiny" style="margin-top:6px;color:var(--au2)">${fCierreTxt(ab)}</p>` : ''}</div>
+    <div class="chips" style="margin:12px 0">${tabs.map(([k, t]) => `<button class="chip ${tab === k ? 'on' : ''}" data-go="fantasia/${k}">${t}</button>`).join('')}</div>`;
+  if (tab === 'reglas') return h + fReglas();
+  if (!hay) return h + `<div class="aviso">${ic('reloj')}<div><b>Los planteles de 2027 se cargan antes de la Fecha 1.</b> Cuando estén, vas a poder armar tu 11 con los jugadores reales de los 30 clubes de Primera. Mientras tanto, mirá el reglamento.</div></div>` + fReglas() + firma();
+  if (tab === 'puntos') return h + fVistaPuntos(eq) + firma();
+  if (tab === 'ranking') return h + fVistaRanking() + firma();
+  return h + fVistaArmar() + firma();
+};
+function fCierreTxt(ab) {
+  const d = new Date(ab.cierre - 3 * 3600e3), dia = fmtF(d.toISOString().slice(0, 10)), hh = d.getUTCHours(), mm = d.getUTCMinutes();
+  return `Fecha ${ab.n}: el mercado cierra el ${dia}` + (hh || mm ? ` a las ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : ' (cuando se confirme el horario del primer partido)');
+}
+function fReglas() {
+  return `<div class="card"><h3>Cómo se juega</h3><ul class="small" style="padding-left:18px;margin:6px 0 0">
+    <li>Armás un plantel de <b>15 jugadores</b> de la Liga Profesional: 2 arqueros, 5 defensores, 5 volantes y 3 delanteros. Juegan 11 y 4 quedan de suplentes.</li>
+    <li>Tenés <b>${FT.plata(FT.presupuesto)}</b> de presupuesto y podés tener hasta <b>${FT.maxPorClub} jugadores del mismo club</b>.</li>
+    <li>Elegís la formación (${FT.formaciones.join(', ')}) y un <b>capitán</b>, que suma el doble.</li>
+    <li>El mercado de cada fecha <b>cierra cuando empieza el primer partido</b>. Lo que cambies después cuenta para la fecha siguiente.</li>
+    <li>Desde la Fecha 2 tenés <b>${FT.cambiosPorFecha} cambios por fecha</b>. Antes de la Fecha 1, cambios libres.</li>
+    <li>Si un titular no juega, entra solo el primer suplente de su puesto que sí jugó.</li>
+    <li>Los precios <b>suben y bajan</b> según los puntos de cada jugador.</li>
+    <li>Los puntos se calculan solos al terminar cada partido, con los datos oficiales del partido.</li></ul></div>
+    <div class="card"><h3>Puntos</h3><table class="tb"><tbody>${FT.REGLAS.map(([t, p]) => `<tr><td class="small">${esc(t)}</td><td class="b" style="text-align:right;color:var(--au2);white-space:nowrap">${esc(p)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function fVistaArmar() {
+  const eq = fBorrador(), J = fJ(), v = FT.validar(eq, J), queda = FT.presupuesto - v.gasto, cb = fCambios(eq);
+  const pro = S.premium && S.user;
+  return `${!S.user ? `<div class="aviso">${ic('usuario')}<div>Entrá con Google para guardar tu equipo. <button class="btn sm fill" data-act="login" style="margin-left:6px">Entrar</button></div></div>` : !pro ? `<div class="aviso au">${ic('copa')}<div><b>La Fantasía es parte de Tablón Pro.</b> Armá tu 11 tranquilo; para guardarlo y sumar puntos necesitás Pro. <button class="btn sm fill" data-go="cuenta" style="margin-left:6px">Ver planes</button></div></div>` : ''}
+    <div class="card fres"><div><div class="tiny muted">Presupuesto</div><div class="cz b" style="font-size:20px;color:${queda < 0 ? 'var(--rojo,#e5484d)' : 'var(--au)'}">${fPrecio(queda)}</div><div class="tiny muted">quedan de ${fPrecio(FT.presupuesto)}</div></div>
+      <div><div class="tiny muted">Plantel</div><div class="cz b" style="font-size:20px">${eq.plantel.length}/15</div><div class="tiny muted">${FT.orden.map(p => `${v.cnt[p]}/${FT.cupo[p]} ${p}`).join(' · ')}</div></div>
+      ${cb.libre ? '' : `<div><div class="tiny muted">Cambios F${cb.fecha}</div><div class="cz b" style="font-size:20px;color:${cb.n > FT.cambiosPorFecha ? '#e5484d' : 'inherit'}">${cb.n}/${FT.cambiosPorFecha}</div></div>`}</div>
+    <div class="chips" style="margin:8px 0">${FT.formaciones.map(f => `<button class="chip ${eq.form === f ? 'on' : ''}" data-act="fForm" data-v="${f}">${f}</button>`).join('')}</div>
+    ${fCancha(eq)}
+    <div class="card" style="margin-top:12px"><label class="tiny muted b">Nombre de tu equipo</label><input data-ch="fNombre" value="${esc(eq.nombre)}" placeholder="Ej.: Los Tablones FC" maxlength="30">
+      ${v.errs.length && eq.plantel.length ? `<ul class="tiny" style="color:#f0a3a3;margin:8px 0 0;padding-left:16px">${v.errs.map(e => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
+      <button class="btn fill block" style="margin-top:10px" data-act="fGuardar">${S.fant.eq ? 'Guardar cambios' : 'Guardar mi 11'}</button>
+      ${S.fant.eq ? '<button class="btn ghost block sm" style="margin-top:6px" data-act="fDescartar">Descartar cambios</button>' : ''}
+      <p class="tiny muted" style="margin-top:8px">Tocá un lugar vacío para fichar un jugador. Tocá un jugador para hacerlo capitán, pasarlo al banco o venderlo.</p></div>`;
+}
+function fVistaPuntos(eq) {
+  if (!eq) return `<div class="empty">Todavía no armaste tu 11. <button class="btn sm fill" data-go="fantasia/mi11">Armá tu 11</button></div>`;
+  const T = fTotales(eq), fechas = Object.keys(T.porFecha).map(Number).sort((a, b) => b - a);
+  if (!fechas.length) return `<div class="card c"><div class="kpi">0</div><div class="small muted">puntos</div><p class="small" style="margin-top:8px">Los puntos aparecen cuando se juegue la primera fecha.</p></div>`;
+  const n = P.fFecha && T.porFecha[P.fFecha] ? P.fFecha : fechas[0], r = T.porFecha[n], al = fSnap(eq, n), PP = S.fant.P[n].p;
+  const vista = { form: eq.form, tit: r.tit || al.tit, plantel: [...(r.tit || al.tit), ...(al.sup || []).filter(x => !(r.tit || al.tit).includes(x))], cap: al.cap };
+  P._capVer = al.cap;
+  return `<div class="card fres"><div><div class="tiny muted">Total</div><div class="cz b" style="font-size:26px;color:var(--au)">${T.total}</div></div><div><div class="tiny muted">Fecha ${n}</div><div class="cz b" style="font-size:26px">${r.total}</div></div><div><div class="tiny muted">Fechas</div><div class="cz b" style="font-size:26px">${fechas.length}</div></div></div>
+    <div class="chips" style="margin:8px 0">${fechas.slice().reverse().map(k => `<button class="chip ${k === n ? 'on' : ''}" data-act="fFecha" data-n="${k}">F${k} · ${T.porFecha[k].total}</button>`).join('')}</div>
+    ${fCancha(vista, { modo: 'ver', pts: id => (PP[id] || [0])[0] * (id === al.cap ? 2 : 1) })}
+    ${r.det && r.det.length ? `<p class="tiny muted" style="margin-top:8px">Entraron desde el banco: ${r.det.map(x => esc(apellido((fJ()[x.entra] || {}).n)) + ' por ' + esc(apellido((fJ()[x.sale] || {}).n))).join(', ')}.</p>` : ''}
+    ${fTerminada(n) ? '' : '<p class="tiny muted" style="margin-top:6px">La fecha sigue en juego: los puntos se actualizan al terminar cada partido.</p>'}`;
+}
+function fVistaRanking() {
+  if (!S.user) return `<div class="empty">Entrá con Google para ver el ranking.</div>`;
+  if (!P.fRank) { P.fRank = 'cargando'; S.equiposFant().then(x => { P.fRank = x; render(); }).catch(() => { P.fRank = {}; render(); }); }
+  if (P.fRank === 'cargando') return '<div class="empty">Calculando el ranking…</div>';
+  const filas = Object.entries(P.fRank).map(([uid, e]) => ({ uid, e, t: fTotales(e).total })).sort((a, b) => b.t - a.t);
+  if (!filas.length) return '<div class="empty">Todavía no hay equipos.</div>';
+  const yo = filas.findIndex(x => x.uid === S.user.uid);
+  return `${yo >= 0 ? `<div class="card c"><div class="tiny muted">Tu puesto</div><div class="kpi">${yo + 1}.º</div><div class="small muted">de ${filas.length} equipos</div></div>` : ''}
+    <div class="card"><h3>Ranking general</h3><table class="tb"><tbody>${filas.slice(0, 100).map((x, i) => `<tr${x.uid === S.user.uid ? ' style="background:rgba(212,175,55,.12)"' : ''}><td class="b" style="width:28px">${i + 1}</td><td><b>${esc(x.e.nombre || 'Sin nombre')}</b><div class="tiny muted">DT: ${esc(x.e.nombreDT || '—')}</div></td><td class="b" style="text-align:right;color:var(--au2)">${x.t}</td></tr>`).join('')}</tbody></table>
+    <p class="tiny muted" style="margin-top:8px">Para jugar con tus amigos, usá los grupos del Prode: cada grupo muestra también su ranking de Fantasía.</p></div>`;
+}
+function fSheetElegir(pos) {
+  const eq = fBorrador(), J = fJ(), v = FT.validar(eq, J), queda = FT.presupuesto - v.gasto, q = (P.fQ || '').toLowerCase(), fc = P.fClub || '';
+  const porClub = {}; eq.plantel.forEach(id => { const c = (J[id] || {}).club; porClub[c] = (porClub[c] || 0) + 1; });
+  const lista = Object.values(J).filter(j => j.pos === pos && !eq.plantel.includes(j.id) && (!fc || j.club === fc) && (!q || (j.n + ' ' + club(j.club).n).toLowerCase().includes(q)))
+    .sort((a, b) => b.precio - a.precio).slice(0, 80);
+  const clubes = [...new Set(Object.values(J).map(j => j.club))].map(club).sort((a, b) => a.n.localeCompare(b.n));
+  abrirSheet(`<h3 style="margin-top:0">Fichar ${FT.nombrePuesto(pos, 1)}</h3><p class="small muted">Te quedan <b style="color:var(--au)">${fPrecio(queda)}</b></p>
+    <input data-ch="fQ" data-pos="${pos}" value="${esc(P.fQ || '')}" placeholder="Buscar por apellido o club" style="margin:6px 0">
+    <select data-ch="fClub" data-pos="${pos}"><option value="">Todos los clubes</option>${clubes.map(c => `<option value="${c.id}" ${fc === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select>
+    <div class="flista">${lista.map(j => { const caro = j.precio > queda + 1e-6, lleno = (porClub[j.club] || 0) >= FT.maxPorClub;
+      return `<div class="row frow">${badge(club(j.club))}<div class="sp"><b>${esc(j.n)}</b><div class="tiny muted">${esc(corto(club(j.club)))}${j.num ? ' · #' + j.num : ''}${j.edad ? ' · ' + j.edad + ' años' : ''}</div></div><div class="b" style="color:var(--au2);margin-right:8px">${fPrecio(j.precio)}</div>
+      <button class="btn sm ${caro || lleno ? '' : 'fill'}" data-act="fFichar" data-id="${j.id}" ${caro || lleno ? 'disabled' : ''}>${lleno ? 'Club lleno' : caro ? 'No alcanza' : 'Fichar'}</button></div>`; }).join('') || '<div class="empty">No hay jugadores con ese filtro.</div>'}</div>`);
+}
+function fSheetJugador(id, modo) {
+  const eq = fBorrador(), j = fJ()[id]; if (!j) return;
+  const tit = eq.tit.includes(id), mismos = eq.plantel.filter(x => x !== id && (fJ()[x] || {}).pos === j.pos && eq.tit.includes(x) !== tit);
+  const pts = Object.entries(S.fant.P || {}).map(([n, d]) => [n, (d.p[id] || [])[0]]).filter(x => x[1] != null);
+  abrirSheet(`<div class="row">${badge(club(j.club), 'lg')}<div class="sp"><h3 style="margin:0">${esc(j.n)}</h3><div class="small muted">${FT.puestos[j.pos]} · ${esc(club(j.club).n)}${j.num ? ' · #' + j.num : ''}</div></div><div class="b" style="color:var(--au)">${fPrecio(j.precio)}</div></div>
+    ${pts.length ? `<p class="small" style="margin-top:10px">Puntos: ${pts.map(([n, p]) => `F${n}: <b>${p}</b>`).join(' · ')}</p>` : ''}
+    ${modo === 'ver' ? '' : `<div class="col" style="gap:8px;margin-top:12px">
+      ${tit ? `<button class="btn ${eq.cap === id ? '' : 'fill'} block" data-act="fCap" data-id="${id}">${eq.cap === id ? 'Ya es tu capitán' : 'Hacerlo capitán (suma doble)'}</button>` : ''}
+      ${mismos.map(x => `<button class="btn block" data-act="fSwap" data-a="${id}" data-b="${x}">${tit ? 'Mandar al banco y que entre' : 'Poner de titular por'} ${esc(apellido(fJ()[x].n))}</button>`).join('')}
+      <button class="btn ghost block" data-act="fVender" data-id="${id}">Vender (recuperás ${fPrecio(j.precio)})</button></div>`}`);
+}
+async function fGuardar() {
+  const eq = fBorrador(), J = fJ(), v = FT.validar(eq, J);
+  if (!S.user) { toast('Primero entrá con Google'); return S.login(); }
+  if (!v.ok) return toast(v.errs[0]);
+  if (!S.premium) return abrirSheet(`<h3 style="margin-top:0">Guardá tu 11 con Tablón Pro</h3><p class="small">La Fantasía de Primera es parte de Tablón Pro: guardás tu equipo, sumás puntos cada fecha y competís con tus amigos.</p><button class="btn fill block" data-go="cuenta">Ver planes</button>`);
+  const cb = fCambios(eq); if (!cb.libre && cb.n > FT.cambiosPorFecha) return toast(`Para la Fecha ${cb.fecha} podés hacer hasta ${FT.cambiosPorFecha} cambios`);
+  const ab = fAbierta(); if (!ab) return toast('La temporada de Fantasía terminó');
+  const prev = S.fant.eq || {}, sup = eq.plantel.filter(x => !eq.tit.includes(x));
+  const snap = Object.assign({}, prev.snap || {}, { ['f' + ab.n]: { tit: [...eq.tit], sup, cap: eq.cap } });
+  await S.guardarEquipo({ nombre: eq.nombre.trim() || 'Mi 11', form: eq.form, plantel: [...eq.plantel], tit: [...eq.tit], cap: eq.cap, snap, temporada: FT.temporada });
+  P.fRank = null; toast(`¡Listo! Tu 11 juega la Fecha ${ab.n}`); render();
+}
+
 V.campania = () => {
   if (!S.premium) return `<div class="hero"><div class="kick">Campaña DT</div><h2 style="margin:6px 0">Llevá a tu club a la gloria</h2><p class="small muted">Elegí un equipo y dirigilo fecha por fecha en el Apertura de la Liga Profesional (con playoffs) o en tu zona de la Primera Nacional (con la final por el ascenso). El resto de los partidos se simula solo.</p></div>${upsell('La Campaña DT')}`;
   const K = LS.get('camp', null);
@@ -989,7 +1149,7 @@ const NAV = [['inicio','Inicio','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v
   ['tablas','Tablas','<path d="M4 6h16M4 12h16M4 18h16M9 4v16"/>'],['prode','Prode','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>'],['dt','Modo DT','<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 5h-5L8 10z"/>']];
 function abrirSheet(html) { $('#sheetIn').innerHTML = html; $('#sheet').classList.add('on'); $('#velo').classList.add('on'); }
 function cerrarSheet() { $('#sheet').classList.remove('on'); $('#velo').classList.remove('on'); }
-function menu() { abrirSheet(`<div class="menu">${[['copas','copa','Copas'],['clubes','escudo','Clubes'],['canchas','cancha','Canchas'],['campania','copa','Campaña DT'],['formato','lista','Cómo se juega cada torneo'],['cuenta','usuario','Mi cuenta']].concat(S.admin ? [['admin','llave','Panel de administración']] : [])
+function menu() { abrirSheet(`<div class="menu">${[['copas','copa','Copas'],['fantasia','pizarra','Fútbol de Fantasía'],['clubes','escudo','Clubes'],['canchas','cancha','Canchas'],['campania','copa','Campaña DT'],['formato','lista','Cómo se juega cada torneo'],['cuenta','usuario','Mi cuenta']].concat(S.admin ? [['admin','llave','Panel de administración']] : [])
   .map(([r, i, t]) => `<button data-go="${r}">${ic(i, 22)}${t}</button>`).join('')}${P.instalar ? `<button data-act="instalar">${ic('telefono', 22)}Instalar Tablón en el teléfono</button>` : ''}</div>`); }
 function go(r) { if (location.hash === '#' + r) render(); else location.hash = r; }
 let ultimoScroll = {};
@@ -999,7 +1159,7 @@ function render() {
   { const mc = S.miClub && club(S.miClub), ro = document.documentElement.style;  // la app se pone la camiseta de tu club
     ro.setProperty('--rayas', mc && mc.col ? `repeating-linear-gradient(90deg,${mc.col[0]} 0 6px,${mc.col[1]} 6px 12px)` : 'var(--au)'); }
   $('#comps').innerHTML = COMPS.map(c => `<button class="chip ${P.comp === c ? 'on' : ''}" data-act="comp" data-c="${c}"><span class="largo">${esc(D.comps[c].nombre)}</span><span class="corto">${esc(D.comps[c].corto || D.comps[c].nombre)}</span></button>`).join('') + `<button class="chip copas" data-go="copas">${ic('copa', 15)}Copas</button>`;
-  $('#comps').style.display = ['partido','club','cuenta','dt','campania','formato','copas','serie'].includes(vista) ? 'none' : '';
+  $('#comps').style.display = ['partido','club','cuenta','dt','campania','formato','copas','serie','fantasia'].includes(vista) ? 'none' : '';
   const idx = NAV.findIndex(x => x[0] === vista);
   $('#nav').innerHTML = `<i class="muesca" style="--i:${idx < 0 ? -9 : idx}"></i>` + NAV.map(([r, t, ic]) => `<button class="${vista === r ? 'on' : ''}" data-go="${r}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic}</svg>${t}</button>`).join('');
   const y = window.scrollY, html = V[vista](arg), nueva = render._ultima !== h;
@@ -1047,6 +1207,19 @@ document.addEventListener('click', async e => {
         case 'verificarPro': { if (!S.user) return toast('Primero entrá con Google'); toast('Revisando el pago…');
           const j = await (await fetch(PRO.cobros + '?accion=verificar&uid=' + encodeURIComponent(S.user.uid))).json();
           if (await S.refrescarPremium()) { toast('¡Listo! Ya tenés Tablón Pro'); return render(); } return toast(j.mensaje || 'Todavía no figura el pago. Probá en unos minutos.'); }
+        case 'fElegir': P.fQ = ''; P.fClub = ''; return fSheetElegir(d.pos);
+        case 'fFichar': { const eq = fBorrador(), j = fJ()[d.id]; if (!j || eq.plantel.includes(d.id)) return; eq.plantel.push(d.id); fRebalance(eq); cerrarSheet(); return render(); }
+        case 'fJug': return fSheetJugador(d.id, d.m);
+        case 'fCap': fBorrador().cap = d.id; cerrarSheet(); return render();
+        case 'fSwap': { const eq = fBorrador(), a1 = eq.tit.includes(d.a) ? d.a : d.b, b1 = a1 === d.a ? d.b : d.a; eq.tit = eq.tit.map(x => x === a1 ? b1 : x); if (eq.cap === a1) eq.cap = null; cerrarSheet(); return render(); }
+        case 'fVender': { const eq = fBorrador(); eq.plantel = eq.plantel.filter(x => x !== d.id); eq.tit = eq.tit.filter(x => x !== d.id); if (eq.cap === d.id) eq.cap = null; fRebalance(eq); cerrarSheet(); return render(); }
+        case 'fForm': { const eq = fBorrador(); eq.form = d.v; fRebalance(eq); return render(); }
+        case 'fGuardar': return await fGuardar();
+        case 'fDescartar': P.fe = null; return render();
+        case 'fFecha': P.fFecha = +d.n; return render();
+        case 'fGrupo': { const g = S.grupos.find(x => x.id === d.g); if (!g) return; abrirSheet('<div class="empty">Calculando…</div>'); await S.cargarFant(); const E = await S.equiposFant(g.miembros);
+          const filas = g.miembros.map(u => ({ u, e: E[u], t: E[u] ? fTotales(E[u]).total : null, n: (g.nombres || {})[u] || 'Sin nombre' })).sort((a, b) => (b.t ?? -1) - (a.t ?? -1));
+          return abrirSheet(`<h3 style="margin-top:0">Fantasía de Primera · ${esc(g.nombre)}</h3><table class="tb"><tbody>${filas.map((x, i) => `<tr><td class="b" style="width:28px">${i + 1}</td><td><b>${esc(x.e ? x.e.nombre : x.n)}</b><div class="tiny muted">${esc(x.n)}</div></td><td class="b" style="text-align:right;color:var(--au2)">${x.t == null ? '<span class="tiny muted">sin equipo</span>' : x.t}</td></tr>`).join('')}</tbody></table><button class="btn block" style="margin-top:10px" data-go="fantasia">Ir a la Fantasía</button>`); }
         case 'canjear': await S.canjear($('#clave').value); toast('¡Listo! Ya tenés Tablón Pro'); return render();
         case 'copiar': try { await navigator.clipboard.writeText(d.t); toast('Copiado'); } catch (er) { abrirSheet(`<p class="small">Copialo a mano:</p><textarea rows="8">${esc(d.t)}</textarea>`); } return;
         case 'crearGrupo': { const nm = $('#gNom').value.trim(); if (!nm) return toast('Poné un nombre para el grupo'); const code = await S.crearGrupo(nm); toast('Grupo creado. Código: ' + code, 5000); return render(); }
@@ -1190,6 +1363,10 @@ document.addEventListener('change', async e => { const el = e.target.closest('[d
     return; }
   if (k === 'dtYo') { P.dt.yo = el.value; if (P.dt.rival === el.value) P.dt.rival = el.value === 'river' ? 'boca' : 'river'; LS.set('dt', P.dt); render(); }
   if (k === 'dtRival') { P.dt.rival = el.value; LS.set('dt', P.dt); render(); } });
+document.addEventListener('input', e => { const el = e.target.closest('[data-ch="fQ"],[data-ch="fNombre"]'); if (!el) return;
+  if (el.dataset.ch === 'fNombre') { fBorrador().nombre = el.value; return; }
+  P.fQ = el.value; clearTimeout(P._fq); P._fq = setTimeout(() => { fSheetElegir(el.dataset.pos); const i = document.querySelector('[data-ch="fQ"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
+document.addEventListener('change', e => { const el = e.target.closest('[data-ch="fClub"]'); if (!el) return; P.fClub = el.value; fSheetElegir(el.dataset.pos); });
 document.addEventListener('input', e => { const el = e.target.closest('[data-ch="qCancha"]'); if (!el) return; P.qCancha = el.value; clearTimeout(P._q); P._q = setTimeout(() => { render(); const i = document.querySelector('[data-ch="qCancha"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); });
 window.addEventListener('hashchange', () => { if (location.hash !== '#dt') dtStop(); render(); });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); P.instalar = e; });

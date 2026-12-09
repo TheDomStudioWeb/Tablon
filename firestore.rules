@@ -21,7 +21,9 @@ service cloud.firestore {
     // Perfil: solo su dueño. "premium" solo cambia si en la misma operación canjeó una clave a su nombre
     match /usuarios/{uid} {
       function premiumIgual() {
-        return request.resource.data.get('premium', false) == (resource == null ? false : resource.data.get('premium', false));
+        return request.resource.data.get('premium', false) == (resource == null ? false : resource.data.get('premium', false))
+          && request.resource.data.get('proHasta', null) == (resource == null ? null : resource.data.get('proHasta', null))
+          && request.resource.data.get('plan', '') == (resource == null ? '' : resource.data.get('plan', ''));
       }
       function canjeoClave() {
         return request.resource.data.get('clave', '') != ''
@@ -39,6 +41,18 @@ service cloud.firestore {
       allow update: if esAdmin() || (logueado() && resource.data.uid == null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'usada', 'fecha']));
+    }
+
+    // Fútbol de Fantasía de Primera: jugadores, precios y puntos los carga el sistema; los ve todo el mundo
+    match /fantasia/{doc} { allow read: if true; allow write: if esAdmin(); }
+    // Equipo de cada usuario: lo ven los logueados (rankings); lo guarda su dueño si tiene Tablón Pro vigente
+    match /fantasia_equipos/{uid} {
+      function proVigente() {
+        let u = get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+        return u.get('premium', false) == true && (u.get('proHasta', null) == null || u.proHasta > request.time);
+      }
+      allow read: if logueado();
+      allow write: if logueado() && request.auth.uid == uid && (proVigente() || esAdmin());
     }
 
     // Grupos de Prode entre amigos (el creador queda en el campo "owner")

@@ -48,11 +48,11 @@ if (cfg && cfg.apiKey && window.firebase) {
     db.collection('escudos').doc('config').onSnapshot(d => { S.escudosOn = !d.exists || d.data().on !== false; LS.set('cache.escOn', S.escudosOn); S.emit(); }, () => {});
     auth.getRedirectResult().catch(e => S.error = e.code);
     auth.onAuthStateChanged(async u => {
-      S.user = u; S.admin = false; S.premium = false; S.grupos = [];
+      S.user = u; S.admin = false; S.premium = false; S.grupos = []; if (S.fant) { S.fant.cargado = false; S.fant.eq = null; }
       if (u) {
         S.nombre = S.nombre || (u.displayName || '').split(' ')[0];
         try { S.admin = (await db.collection('admins').doc(u.uid).get()).exists; } catch (e) {}
-        try { const d = await db.collection('usuarios').doc(u.uid).get(); S.premium = !!(d.exists && d.data().premium) || S.admin;
+        try { const d = await db.collection('usuarios').doc(u.uid).get(); S.premium = proVigente(d) || S.admin; S.plan = d.exists ? (d.data().plan || '') : ''; S.proHasta = d.exists && d.data().proHasta ? d.data().proHasta.toMillis() : 0;
           // Tu club viaja con tu cuenta (web, APK y otros teléfonos)
           const mc = d.exists && d.data().miClub;
           if (mc && mc !== S.miClub) { S.miClub = mc; LS.set('miClub', mc); }
@@ -66,6 +66,8 @@ if (cfg && cfg.apiKey && window.firebase) {
   } catch (e) { console.error(e); local(); }
 } else local();
 
+// Tablón Pro vigente: premium y, si es mensual, con la fecha de vencimiento por delante
+function proVigente(d) { if (!d || !d.exists) return false; const x = d.data(); if (!x.premium) return false; return !x.proHasta || x.proHasta.toMillis() > Date.now(); }
 const CAP = window.Capacitor, NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 S.nativo = NATIVO;
 // La app carga la web publicada: se llama directo al puente nativo (registerPlugin no existe en este modo)
@@ -131,7 +133,7 @@ S.setNombre = n => { S.nombre = n; LS.set('nombre', n); if (S.modo === 'nube' &&
 
 /* ---- Tablón Pro ---- */
 S.refrescarPremium = async () => { if (!db || !S.user) return S.premium;
-  try { const d = await db.collection('usuarios').doc(S.user.uid).get(); S.premium = !!(d.exists && d.data().premium) || S.admin; } catch (e) {}
+  try { const d = await db.collection('usuarios').doc(S.user.uid).get(); S.premium = proVigente(d) || S.admin; S.plan = d.exists ? (d.data().plan || '') : ''; S.proHasta = d.exists && d.data().proHasta ? d.data().proHasta.toMillis() : 0; } catch (e) {}
   S.emit(); return S.premium; };
 /* ---- Clave premium ---- */
 S.canjear = async clave => {
@@ -185,6 +187,34 @@ S.unirGrupo = async code => {
 };
 S.picksDe = async uids => {
   const out = {}; await Promise.all(uids.map(async u => { try { const d = await db.collection('prode').doc(u).get(); out[u] = d.exists ? d.data() : { picks: {} }; } catch (e) { out[u] = { picks: {} }; } }));
+  return out;
+};
+
+/* ---- Fútbol de Fantasía de Primera ---- */
+S.fant = { J: null, P: {}, eq: null, cargado: false, equipos: null };
+S.cargarFant = async (forzar) => {
+  if (S.fant.cargado && !forzar) return S.fant;
+  if (!db) { S.fant.J = S.fant.J || {}; S.fant.eq = S.fant.eq || LS.get('fantEq', null); S.fant.cargado = true; return S.fant; }
+  try {
+    const qs = await db.collection('fantasia').get(), J = {}, PP = {};
+    qs.forEach(d => { const x = d.data();
+      if (d.id === 'jugadores') Object.entries(x.j || {}).forEach(([id, v]) => { J[id] = { id, n: v[0], club: v[1], pos: v[2], precio: v[3], num: v[4], edad: v[5] }; });
+      else if (/^F\d+$/.test(d.id)) PP[+d.id.slice(1)] = { p: x.p || {}, partidos: x.partidos || {} }; });
+    S.fant.J = J; S.fant.P = PP;
+  } catch (e) { console.warn('fantasia', e.code); S.fant.J = S.fant.J || {}; }
+  if (S.user) { try { const d = await db.collection('fantasia_equipos').doc(S.user.uid).get(); S.fant.eq = d.exists ? d.data() : null; } catch (e) {} }
+  S.fant.cargado = true; S.emit(); return S.fant;
+};
+S.guardarEquipo = async eq => {
+  eq.nombreDT = S.nombre || ''; eq.t = Date.now(); S.fant.eq = eq;
+  if (!db || !S.user) { LS.set('fantEq', eq); S.emit(); return; }
+  await db.collection('fantasia_equipos').doc(S.user.uid).set(eq); S.emit();
+};
+S.equiposFant = async uids => {
+  const out = {};
+  if (!db) return out;
+  if (!uids) { const qs = await db.collection('fantasia_equipos').limit(500).get(); qs.forEach(d => { out[d.id] = d.data(); }); return out; }
+  await Promise.all(uids.map(async u => { try { const d = await db.collection('fantasia_equipos').doc(u).get(); if (d.exists) out[u] = d.data(); } catch (e) {} }));
   return out;
 };
 

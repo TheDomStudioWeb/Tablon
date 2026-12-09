@@ -20,7 +20,8 @@
 
 import './shim.js';
 import '../data.js';
-const D = globalThis.TABLON_DATA;
+import '../fantasia.js';
+const D = globalThis.TABLON_DATA, FANT = globalThis.TABLON_FANT;
 
 /* ---------- Clubes: los de las ligas y las copas de Tablón, más los que agregó el admin ---------- */
 const BASE = {};
@@ -237,7 +238,9 @@ async function ciclo(env, log) {
   const ahora = Date.now(), hoy = new Date(ahora - 3 * 3600e3).toISOString().slice(0, 10); // día de Argentina (UTC-3)
   const temporada = hoy.slice(0, 4);
   let vivo = (await fsGet(env, tok, 'vivo/estado')) || {};
-  if (vivo.fecha !== hoy) vivo = { fecha: hoy, mapa: {}, mirado: {} };
+  if (vivo.fecha !== hoy) { // día nuevo: se arrastran los partidos de anoche que terminaron después de medianoche
+    const sigue = {}, punt = {}; Object.entries(vivo.mapa || {}).forEach(([id, x]) => { if (x.ts * 1000 > ahora - 8 * 3600e3) { sigue[id] = x; if ((vivo.puntuado || {})[id]) punt[id] = 1; } });
+    vivo = { fecha: hoy, mapa: sigue, mirado: {}, puntuado: punt }; }
   vivo.mapa = vivo.mapa || {}; vivo.mirado = vivo.mirado || {};
   const RES = {}, cambiosVivo = { n: 0 };
 
@@ -281,6 +284,33 @@ async function ciclo(env, log) {
     }
   }
   for (const [c, pids] of Object.entries(porComp)) { await fsSet(env, tok, 'resultados/' + c, { m: RES[c] }, ['m']); log.push(`${c}: ${pids.length} partido(s) actualizado(s)`); }
+
+  // 3) Fútbol de Fantasía: cuando termina un partido de la Liga Profesional, puntaje de cada jugador
+  vivo.puntuado = vivo.puntuado || {};
+  const aPuntuar = Object.entries(vivo.mapa).filter(([id, x]) => x.c === 'LPF' && !vivo.puntuado[id] && (RES.LPF && RES.LPF[x.pid] || {}).e === 'F');
+  if (aPuntuar.length) {
+    const jug = (await fsGet(env, tok, 'fantasia/jugadores')) || { j: {} };
+    for (const [id, x] of aPuntuar) {
+      try {
+        const n = +String(x.pid).split('-')[1]; if (!n) { vivo.puntuado[id] = 1; continue; }
+        const eqs = await af(env, `/fixtures/players?fixture=${id}`, cuenta), pts = {}, precios = {};
+        for (const eq of eqs) for (const pl of eq.players || []) {
+          const st = FANT.deApi(pl), info = (jug.j || {})[pl.player.id];
+          if (info) st.pos = info[2];
+          if (!st.min) continue;
+          const p = FANT.puntos(st);
+          pts[pl.player.id] = [p, st.min, st.g, st.a, Math.round((st.nota || 0) * 10)];
+          if (info) precios[pl.player.id] = FANT.nuevoPrecio(info[3], p);
+        }
+        const doc = (await fsGet(env, tok, 'fantasia/F' + n)) || {}; doc.p = Object.assign(doc.p || {}, pts); doc.partidos = Object.assign(doc.partidos || {}, { [x.pid]: 1 });
+        await fsSet(env, tok, 'fantasia/F' + n, { p: doc.p, partidos: doc.partidos }, ['p', 'partidos']);
+        if (Object.keys(precios).length) { Object.entries(precios).forEach(([pid, pr]) => { jug.j[pid][3] = pr; }); }
+        vivo.puntuado[id] = 1; log.push(`Fantasía: fecha ${n}, ${Object.keys(pts).length} jugadores puntuados`);
+      } catch (e) { log.push('Fantasía: ' + e.message); }
+    }
+    if (Object.keys(jug.j || {}).length) await fsSet(env, tok, 'fantasia/jugadores', { j: jug.j }, ['j']);
+    await fsSet(env, tok, 'vivo/estado', vivo);
+  }
   log.push(`Pedidos a la API en esta vuelta: ${cuenta.n}`);
 }
 
