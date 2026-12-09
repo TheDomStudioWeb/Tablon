@@ -14,10 +14,16 @@ jobs:
           api() { curl -s "https://v3.football.api-sports.io$1" -H "x-apisports-key: $KEY"; }
           echo "== Plan y consumo =="
           api "/status" | jq '{plan: .response.subscription.plan, fin: .response.subscription.end, hoy: .response.requests.current, limite: .response.requests.limit_day}'
-          echo "== Cobertura Liga Profesional 2026 =="
-          api "/leagues?id=128&season=2026" | jq '.response[0].seasons[0].coverage'
-          echo "== Último partido jugado =="
-          FX=$(api "/fixtures?league=128&season=2026&last=1")
+          echo "== Temporada 2026: ¿la deja consultar? =="
+          api "/fixtures?league=128&season=2026&last=1" | jq '{errores: .errors, resultados: .results}'
+          echo "== Partidos de HOY (lo que usa el worker en vivo) =="
+          api "/fixtures?date=$(date -u +%F)&league=128" | jq '{errores: .errors, resultados: .results}'
+          echo "== Temporadas que trae la liga y su cobertura =="
+          api "/leagues?id=128" | jq -c '.response[0].seasons[-4:][] | {year, current, players: .coverage.players, stats_jugadores: .coverage.fixtures.statistics_players, lineups: .coverage.fixtures.lineups}'
+          echo "== Prueba con temporada 2023 (permitida en plan gratis) =="
+          FX=$(api "/fixtures?league=128&season=2023&round=Liga%20Profesional%20Argentina%20-%201st%20Phase%20-%2014")
+          echo "$FX" | jq '{errores: .errors, resultados: .results}'
+          FX=$(echo "$FX" | jq '{response: [.response[0]]}')
           echo "$FX" | jq '.response[0] | {id: .fixture.id, fecha: .fixture.date, ronda: .league.round, local: .teams.home.name, visita: .teams.away.name, goles: .goals}'
           ID=$(echo "$FX" | jq '.response[0].fixture.id')
           HOME=$(echo "$FX" | jq '.response[0].teams.home.id')
