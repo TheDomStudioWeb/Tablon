@@ -20,10 +20,10 @@ jobs:
           api "/fixtures?date=$(date -u +%F)&league=128" | jq '{errores: .errors, resultados: .results}'
           echo "== Temporadas que trae la liga y su cobertura =="
           api "/leagues?id=128" | jq -c '.response[0].seasons[-4:][] | {year, current, players: .coverage.players, stats_jugadores: .coverage.fixtures.statistics_players, lineups: .coverage.fixtures.lineups}'
-          echo "== Prueba con temporada 2023 (permitida en plan gratis) =="
-          FX=$(api "/fixtures?league=128&season=2023&round=Liga%20Profesional%20Argentina%20-%201st%20Phase%20-%2014")
+          echo "== Prueba con temporada 2024 (permitida en plan gratis) =="
+          FX=$(api "/fixtures?league=128&season=2024&status=FT")
           echo "$FX" | jq '{errores: .errors, resultados: .results}'
-          FX=$(echo "$FX" | jq '{response: [.response[0]]}')
+          FX=$(echo "$FX" | jq '{response: [.response[-1]]}')
           echo "$FX" | jq '.response[0] | {id: .fixture.id, fecha: .fixture.date, ronda: .league.round, local: .teams.home.name, visita: .teams.away.name, goles: .goals}'
           ID=$(echo "$FX" | jq '.response[0].fixture.id')
           HOME=$(echo "$FX" | jq '.response[0].teams.home.id')
