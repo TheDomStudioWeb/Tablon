@@ -1,6 +1,6 @@
 # Tablón · Puesta en marcha del cobro de Tablón Pro
 
-Pago único por temporada con Mercado Pago. Cuando el pago se aprueba, el cobrador marca `usuarios/{uid}.premium = true` en Firebase y la app se desbloquea sola. Las claves `TBL-…` siguen funcionando para regalar Pro.
+Dos formas de pago con Mercado Pago: **temporada** (pago único) o **mensual** (suscripción automática). Cuando el pago se aprueba, el cobrador marca `usuarios/{uid}.premium = true` en Firebase y la app se desbloquea sola. Las claves `TBL-…` siguen funcionando para regalar Pro.
 
 Se usa el **mismo Mercado Pago de Vital** (el mismo Access Token): los pagos de Tablón llevan la referencia `uid|pro2027` y los de Vital `uid|mensual/anual`, así que cada cobrador procesa solo los suyos.
 
@@ -11,8 +11,9 @@ Se usa el **mismo Mercado Pago de Vital** (el mismo Access Token): los pagos de 
 4. ⚙️ **Configuración del proyecto** → **Propiedades del script** → agregá:
    - `MP_TOKEN` = el mismo Access Token de producción que usa «Vital cobros» (está en sus Propiedades del script)
    - `PROYECTO` = `tablon-app`
-   - `PRECIO` = `9900`
-   - `PRECIO_LANZAMIENTO` = `5900`
+   - `PRECIO` = `29900` (temporada)
+   - `PRECIO_LANZAMIENTO` = `19900` (temporada, hasta la fecha de abajo)
+   - `PRECIO_MENSUAL` = `4900`
    - `LANZAMIENTO_HASTA` = `2027-01-24`
    - `TEMPORADA` = `2027`
 5. Elegí la función **probar** → **Ejecutar**. Google pide permisos: **Revisar permisos** → tu cuenta → **Configuración avanzada** → **Ir a Tablón cobros** → **Permitir**. En el registro tiene que decir «Mercado Pago OK» y «Firebase: OK».
@@ -33,3 +34,12 @@ Cambiá `TEMPORADA` (por ejemplo, `2028`). Los pagos nuevos quedan como `pro2028
 ## Si algo falla
 - Apps Script → **Ejecuciones**: muestra cada aviso de Mercado Pago y los errores.
 - Un pago que no se activó: el usuario toca **Ya pagué: verificar** en Mi cuenta; si sigue sin activarse, regalale una clave desde el Panel de administración.
+
+
+## Actualizar el cobrador (cambio a temporada + mensual, dic 2026)
+1. Abrí el proyecto **Tablón cobros** en Apps Script, reemplazá todo `Código.gs` por el nuevo `cobros/Codigo.gs` y guardá.
+2. Propiedades del script: `PRECIO` = `29900`, `PRECIO_LANZAMIENTO` = `19900`, agregá `PRECIO_MENSUAL` = `4900`.
+3. **Implementar → Administrar implementaciones → ✏️ (editar) → Versión: Nueva versión → Implementar.** Así la URL `/exec` sigue siendo la misma y no hay que tocar la app.
+4. Ejecutá **probar** para confirmar «Mercado Pago OK» y «Firebase: OK».
+
+La suscripción mensual se cobra sola todos los meses. Mercado Pago le pide al usuario el mail de su cuenta de Mercado Pago; la app se lo pregunta antes de mandarlo a pagar.

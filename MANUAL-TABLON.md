@@ -99,3 +99,20 @@ El creador del grupo elige cuál se usa tocándola. En las dos, el ×2 duplica u
 
 ## Manual en PDF
 - **Mi cuenta** → **Manual de uso** → **Descargar**: el manual completo de Tablón con índice y capturas (archivo `manual-tablon.pdf` del repo).
+
+
+## Fútbol de Fantasía de Primera (Tablón Pro)
+- Se entra desde el Inicio (**Fútbol de Fantasía de Primera**) o el menú ☰. Botón **Armá tu 11**; una vez guardado, **Mi 11**.
+- Plantel de **15 jugadores reales** de la Liga Profesional: 2 arqueros, 5 defensores, 5 volantes y 3 delanteros (11 titulares + 4 suplentes).
+- **Presupuesto de $45 M** y como máximo **3 jugadores del mismo club**. Se elige formación (4-4-2, 4-3-3, 3-4-3, 3-5-2, 4-5-1, 5-3-2, 5-4-1) y un **capitán** que suma doble.
+- El mercado de cada fecha **cierra cuando empieza el primer partido**; lo que cambies después cuenta para la fecha siguiente. Desde la Fecha 2, **4 cambios por fecha**.
+- Si un titular no juega, entra solo el primer suplente de su puesto que sí jugó.
+- **Puntos automáticos** al terminar cada partido: minutos jugados, goles (según el puesto), asistencias, valla invicta, atajadas, penales, tarjetas, goles en contra y la nota del partido. El reglamento completo está en la pestaña **Reglamento**.
+- Los **precios suben y bajan** según los puntos de cada jugador.
+- Pestañas: **Mi 11**, **Puntos** (por fecha, con la cancha), **Ranking** general y **Reglamento**. En cada grupo del Prode hay un botón **Ranking de Fantasía del grupo**.
+- Para guardar el equipo hace falta **Tablón Pro**; cualquiera puede armarlo para probar.
+
+## Tablón Pro: precios (desde dic 2026)
+- **Temporada:** $29.900 (lanzamiento $19.900 hasta el 24/01), un solo pago.
+- **Mensual:** $4.900 por mes, suscripción automática de Mercado Pago; se cancela cuando quieras.
+- Incluye: Fútbol de Fantasía de Primera, Campaña DT completa y crear grupos de Prode.
