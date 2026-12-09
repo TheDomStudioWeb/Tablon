@@ -1,0 +1,34 @@
+name: Prueba API jugadores (Mi Once)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar API-Football
+        env:
+          KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          api() { curl -s "https://v3.football.api-sports.io$1" -H "x-apisports-key: $KEY"; }
+          echo "== Plan y consumo =="
+          api "/status" | jq '{plan: .response.subscription.plan, fin: .response.subscription.end, hoy: .response.requests.current, limite: .response.requests.limit_day}'
+          echo "== Cobertura Liga Profesional 2026 =="
+          api "/leagues?id=128&season=2026" | jq '.response[0].seasons[0].coverage'
+          echo "== Último partido jugado =="
+          FX=$(api "/fixtures?league=128&season=2026&last=1")
+          echo "$FX" | jq '.response[0] | {id: .fixture.id, fecha: .fixture.date, ronda: .league.round, local: .teams.home.name, visita: .teams.away.name, goles: .goals}'
+          ID=$(echo "$FX" | jq '.response[0].fixture.id')
+          HOME=$(echo "$FX" | jq '.response[0].teams.home.id')
+          echo "== Estadísticas por jugador del partido $ID =="
+          P=$(api "/fixtures/players?fixture=$ID")
+          echo "$P" | jq '{equipos: (.response|length), jugadores: ([.response[].players[]]|length)}'
+          echo "-- muestra (5 jugadores del local) --"
+          echo "$P" | jq -c '.response[0].players[:5][] | {nombre: .player.name, foto: (.player.photo|length>0), pos: .statistics[0].games.position, min: .statistics[0].games.minutes, nota: .statistics[0].games.rating, titular: (.statistics[0].games.substitute|not), goles: .statistics[0].goals.total, asist: .statistics[0].goals.assists, atajadas: .statistics[0].goals.saves, recibidos: .statistics[0].goals.conceded, amarillas: .statistics[0].cards.yellow, rojas: .statistics[0].cards.red, penal_atajado: .statistics[0].penalty.saved, penal_errado: .statistics[0].penalty.missed}'
+          echo "-- cuántos tienen nota --"
+          echo "$P" | jq '[.response[].players[].statistics[0].games.rating | select(. != null)] | length'
+          echo "== Plantel del local (equipo $HOME) =="
+          api "/players/squads?team=$HOME" | jq '{jugadores: (.response[0].players|length), muestra: [.response[0].players[:4][] | {name, number, position, age}]}'
+          echo "== Consumo después de la prueba =="
+          api "/status" | jq '.response.requests'
