@@ -1,0 +1,21 @@
+name: Cargar planteles de Fantasía
+
+# Trae los planteles de la Liga Profesional (API-Football) y los guarda en Firestore.
+# Correrlo a mano al empezar la temporada y después de cada mercado de pases.
+on:
+  workflow_dispatch:
+
+jobs:
+  planteles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cargar planteles
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          SA_CLIENT_EMAIL: ${{ secrets.SA_CLIENT_EMAIL }}
+          SA_PRIVATE_KEY: ${{ secrets.SA_PRIVATE_KEY }}
+        run: node scripts/planteles.mjs
