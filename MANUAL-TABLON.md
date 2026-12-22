@@ -14,25 +14,26 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 ## Estado (06/12/2026)
 - Funciona en «modo prueba»: sin nube, todo se guarda en el teléfono y todo está desbloqueado para jugar.
 - El panel de administración (cargar resultados, escudos, promedios) solo aparece en el teléfono de Daniel: se habilita abriendo una vez la app con `?admin=tablon` al final de la dirección.
-- Los equipos y el fixture son provisorios hasta el sorteo oficial de la LPF (el de 2026 fue el 10 de diciembre de 2025).
+- Desde el 22/12/2026 están cargados los equipos definitivos y los fixtures oficiales (ver «Torneo 2027: datos oficiales»).
 
-## Ascensos y descensos 2026 (cargados el 07/12/2026)
-- Primera: bajan Aldosivi y Estudiantes de Río Cuarto. Sube Godoy Cruz (campeón de la Primera Nacional). El 2.º ascenso sale de la final del Reducido entre Deportivo Madryn y Colón (12 y 19 de diciembre).
-- Primera Nacional: bajan Acassuso, San Miguel y Nueva Chicago (a la Primera B Metro) y Güemes (al Federal A). Suben San Martín de Formosa (campeón del Federal A) y Excursionistas (campeón de la B Metro). Faltan el 2.º del Federal A (Olimpo o Cipolletti) y el 2.º de la B Metro.
-- Federal A: bajan Sarmiento de Resistencia, Tucumán Central, Sol de Mayo y Santamarina al nuevo Torneo Argentino del Interior.
-- Los equipos no cambian solos: los actualiza el administrador (en el código de datos) cuando se confirma cada ascenso o descenso. Los lugares todavía a definir aparecen en gris.
+## Torneo 2027: datos oficiales (cargados el 22/12/2026)
+- **Primera:** 30 equipos en una sola tabla (ya no hay zonas), 30 fechas: Apertura (1 a 15, del 24/1 al 9/5) y Clausura (16 a 30, del 4/7 al 7/11). Cada equipo juega una vez contra los otros 29 y dos contra su clásico o pareja. Suben Godoy Cruz y Deportivo Madryn; bajan Aldosivi y Estudiantes de Río Cuarto. Falta que la Liga publique días y horarios.
+- **Primera Nacional:** zonas del sorteo, 36 fechas. Suben San Martín de Formosa y Cipolletti (Federal A), Excursionistas y Arsenal (B Metro). Bajan Acassuso, San Miguel y Nueva Chicago a la B Metro y Güemes al Federal A. Arranca el fin de semana del 6/2; las demás fechas son estimadas. Las fechas 7 y 25 son interzonales: los cruces son oficiales, pero la localía solo está confirmada en Rafaela – Aldosivi.
+- **Federal A:** los 36 equipos están confirmados (suben Altos Hornos Zapla, Juventud Unida de Gualeguaychú, Huracán de Ingeniero White y Pacífico de General Alvear). Las zonas y el fixture son estimados hasta que los publique el Consejo Federal.
+- **Dónde están:** los clubes en `data.js`; los fixtures, los cuadros y los resultados oficiales en `oficial.js`. Vienen con la app, sin cargar nada desde el panel. Lo que guarde el administrador (sedes, horarios, resultados, sorteos nuevos) se suma encima. «Volver al fixture de la app» borra lo cargado a mano y deja lo oficial.
+- **Cierre del Prode y la Fantasía:** mientras un partido de Primera o de la Nacional no tenga hora cargada, cierra el viernes de esa fecha a las 0.
 
 ## Copa Argentina 2027 (pastilla «Copas» arriba del inicio, o menú ☰ → Copas)
-- **Cuadro:** en «Llave», el cuadro completo de eliminación directa (se desliza hacia la derecha hasta la final, con el camino de cada ganador marcado en dorado y tu club resaltado); en «Por ronda», los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). Hasta que salga el sorteo muestra el aviso «Todavía no se sorteó el cuadro». Si tu club juega la Copa, arriba aparece su camino.
-- **Clasificados:** los 64 equipos por categoría: 30 de la Liga Profesional 2026, 15 de la Primera Nacional, 10 del Federal A, 5 de la Primera B y 4 de la Primera C (el 4.º de la C todavía a definir).
+- **Cuadro:** en «Llave», el cuadro completo de eliminación directa (se desliza hacia la derecha hasta la final, con el camino de cada ganador marcado en dorado y tu club resaltado); en «Por ronda», los cruces ronda por ronda (32avos, 16avos, octavos, cuartos, semifinales y final). El cuadro oficial (sorteo del 22/12/2026) ya está cargado; faltan fechas y sedes. Si tu club juega la Copa, arriba aparece su camino.
+- **Clasificados:** los 64 equipos por categoría: 30 de la Liga Profesional 2026, 15 de la Primera Nacional, 10 del Federal A, 5 de la Primera B y 4 de la Primera C (el último en entrar fue Sacachispas).
 - **Cómo se juega:** eliminación directa a partido único en cancha neutral; si empatan, penales. El campeón va a la Copa Libertadores 2028.
 - **Admin, cargar el sorteo:** en Copas, «Copiar texto para la IA», pegarlo en una IA con el cuadro oficial y pegar los 32 partidos que devuelve (uno por renglón, en el orden del cuadro). Tablón reconoce los clubes; si aparece uno que no estaba (por ejemplo el 4.º de la C), lo agrega solo.
 - **Admin, escudos de la Copa:** en Copas, tarjeta «Escudos de la Copa», con los 64 clubes. Se pueden subir varias imágenes juntas (nombradas como el club) o tocar un lugar para cargar ese solo. Cada escudo se guarda en la liga del club; los de la Primera B y la C quedan en la Copa.
 - **Admin, resultados:** tocar el partido y cargar el marcador; si empatan, elegir quién ganó por penales. El ganador pasa solo a la ronda siguiente. Ahí mismo se cargan la fecha, la hora y la sede.
 
 ## Copa Libertadores 2027 (menú ☰ → Copas → Libertadores)
-- Clasificados actualizados al 8/12/2026: Brasil completo (Flamengo, Cruzeiro, Fluminense, Bahia, Grêmio, Athletico Paranaense y Santos, más Palmeiras como campeón).
-- **Clasificados:** los 47 cupos por país (Argentina 1 a 6, Brasil 1 a 7, etc.), con la fase donde entra cada uno (Grupos, Fase 2 o Fase 1). Los que faltan dicen «A confirmar» con los candidatos y cómo se define.
+- Los 47 clasificados y los cruces de las fases previas están cargados. Argentina: River, Boca, Belgrano, Platense, Rosario Central y Argentinos a grupos; Independiente Rivadavia juega la Fase 2 contra The Strongest (16/2 en Mendoza, 23/2 en La Paz).
+- **Clasificados:** los 47 cupos por país (Argentina 1 a 6, Brasil 1 a 7, etc.), con la fase donde entra cada uno (Grupos, Fase 2 o Fase 1).
 - **Fases previas:** Fase 1 (6 equipos), Fase 2 (16) y Fase 3 (8), todas a ida y vuelta. Los 4 ganadores de la Fase 3 van a grupos; los 4 perdedores, a la Sudamericana.
 - **Grupos:** 8 grupos de 4, con la tabla (pasan los 2 primeros; el 3.º va a la Sudamericana) y los 12 partidos de cada grupo por fecha.
 - **Llave:** octavos, cuartos y semifinales a ida y vuelta, y final única el 27 de noviembre de 2027. Cada serie muestra el global y los dos partidos; si empatan en el global, penales en la vuelta.
@@ -41,17 +42,18 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 
 ## Copa Sudamericana 2027 (menú ☰ → Copas → Sudamericana)
 - **Clasificados:** 44 cupos por país. Argentina (6) y Brasil (6) entran directo a grupos; los otros 8 países, a la Primera fase. Se suman 12 de la Libertadores: los 4 perdedores de la Fase 3 (a grupos) y los 8 terceros de grupo (a los playoffs).
-- **Primera fase:** 16 cruces de ida y vuelta entre clubes del mismo país (desde 2027 vuelve a ser ida y vuelta). Los ganadores van a grupos.
+- Argentinos: Gimnasia (LP), Vélez, Instituto, Lanús, Estudiantes y Barracas Central.
+- **Primera fase (cruces cargados, del 23/2 al 4/3):** 16 cruces de ida y vuelta entre clubes del mismo país (desde 2027 vuelve a ser ida y vuelta). Los ganadores van a grupos.
 - **Grupos:** 8 grupos de 4. El 1.º va directo a octavos; el 2.º juega los playoffs.
 - **Playoffs:** 2.º de la Sudamericana contra 3.º de la Libertadores. Antes de cargar los cruces, la pestaña muestra sola cómo vienen los segundos de la Sudamericana y los terceros de la Libertadores, sacados de las tablas de grupo.
 - **Llave:** octavos (con «Ganador PO-3» para los lugares que salen de los playoffs), cuartos, semis y final única el 20 de noviembre de 2027 en Santa Cruz de la Sierra.
 - **Admin:** igual que la Libertadores: clasificados, primera fase, grupos, playoffs y octavos, cada uno con su texto para la IA.
 
 ## Supercopas y Recopas (menú ☰ → Copas → Supercopas)
-- **Trofeo de Campeones 2026:** Belgrano (campeón del Apertura) contra el campeón del Clausura, sábado 19/12/2026 en el Kempes (Córdoba). El ganador juega las dos Supercopas de 2027.
-- **Recopa de Campeones 2027:** triangular nuevo de la AFA entre Boca, Estudiantes y Rosario Central, a mediados de enero en el Estadio Único de La Plata. Partido 1: Estudiantes – Central; partido 2: Boca contra el perdedor; partido 3: Boca contra el ganador. No hay empates: 3 puntos por ganar en los 90, 2 por ganar por penales, 1 por perder por penales. La tabla se arma sola.
-- **Recopa Sudamericana 2027:** Boca – Palmeiras, ida el 17/2 en La Bombonera y vuelta el 24/2 en San Pablo.
-- **Supercopa Argentina 2027:** ganador del Trofeo de Campeones contra Boca (campeón de la Copa Argentina). **Supercopa Internacional 2027:** Boca (Campeón de Liga) contra el ganador del Trofeo. En las dos, el ganador del Trofeo aparece solo cuando se carga ese resultado.
+- **Trofeo de Campeones 2026:** River le ganó 4 a 0 a Belgrano el 19/12/2026 en el Kempes y juega las dos Supercopas de 2027.
+- **Recopa de Campeones 2027:** triangular nuevo de la AFA entre Boca, Estudiantes y Rosario Central. Estaba prevista para enero y se postergó, sin fecha ni sede nuevas. Partido 1: Estudiantes – Central; partido 2: Boca contra el perdedor; partido 3: Boca contra el ganador. No hay empates: 3 puntos por ganar en los 90, 2 por ganar por penales, 1 por perder por penales. La tabla se arma sola.
+- **Recopa Sudamericana 2027:** Boca – Palmeiras, ida el jueves 18/2 en La Bombonera y vuelta el jueves 25/2 en San Pablo, las dos 21:30.
+- **Supercopa Argentina 2027** y **Supercopa Internacional 2027:** las dos son River – Boca. Fecha y sede a confirmar.
 - **Admin:** en la tarjeta «Supercopas (admin)» se elige el equipo de los lugares pendientes (por ejemplo, el campeón del Clausura). Resultados, penales, fechas y sedes, tocando cada partido.
 
 ## Seguimiento en vivo y minuto a minuto

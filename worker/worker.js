@@ -20,8 +20,9 @@
 
 import './shim.js';
 import '../data.js';
+import '../oficial.js';
 import '../fantasia.js';
-const D = globalThis.TABLON_DATA, FANT = globalThis.TABLON_FANT;
+const D = globalThis.TABLON_DATA, FANT = globalThis.TABLON_FANT, OF = globalThis.TABLON_OFICIAL;
 
 /* ---------- Clubes: los de las ligas y las copas de Tablón, más los que agregó el admin ---------- */
 const BASE = {};
@@ -107,7 +108,7 @@ const RR4 = [[[0,1],[2,3]],[[2,0],[3,1]],[[0,3],[1,2]],[[1,0],[3,2]],[[0,2],[1,3
 // Ligas: fechas del fixture oficial; el partido puede caer cualquier día del fin de semana largo
 export function partidosLiga(c, fx) {
   if (!fx || !Array.isArray(fx.fechas)) return [];
-  return fx.fechas.flatMap(f => (f.ps || []).map(p => ({ id: p.id || `${c}-${f.n}-${p.h}-${p.a}`, h: p.h, a: p.a, d: f.d || null, dias: 4 })));
+  return fx.fechas.flatMap(f => (f.ps || []).map(p => ({ id: p.id || `${c}-${f.n}-${p.h}-${p.a}`, h: p.h, a: p.a, d: f.desde || f.d || null, dias: f.desde ? 5 : 4 })));
 }
 // Copa Argentina: cuadro de 32 cruces; los ganadores avanzan. Se sigue en vivo solo si el partido tiene fecha cargada.
 export function partidosCA(fx, R) {
@@ -246,8 +247,8 @@ async function ciclo(env, log) {
 
   // 1) Qué partidos de Tablón se juegan hoy y, si hace falta, su número de partido en la API
   for (const T of torneos(env)) {
-    const fx = await fsGet(env, tok, 'fixtures/' + T.c);
-    const doc = (await fsGet(env, tok, 'resultados/' + T.c)) || {}; RES[T.c] = doc.m || {};
+    const fx = OF.fixture(T.c, await fsGet(env, tok, 'fixtures/' + T.c)); // lo oficial de la app + lo que cargó el admin
+    const doc = (await fsGet(env, tok, 'resultados/' + T.c)) || {}; RES[T.c] = OF.resultados(T.c, doc.m);
     const ps = T.arma(fx, RES[T.c]), hoyPs = ps.filter(p => enVentana(p, hoy));
     if (!hoyPs.length) { log.push(`${T.c}: hoy no hay partidos`); continue; }
     const mapeados = new Set(Object.values(vivo.mapa).filter(x => x.c === T.c).map(x => x.pid));

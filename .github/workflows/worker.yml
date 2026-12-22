@@ -6,7 +6,7 @@ name: Publicar worker de datos en vivo
 on:
   push:
     branches: [main]
-    paths: ['worker/**', 'data.js', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'data.js', 'oficial.js', '.github/workflows/worker.yml']
   workflow_dispatch:
 
 concurrency:

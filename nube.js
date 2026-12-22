@@ -3,6 +3,7 @@
 const LS = { get(k, d) { try { const v = JSON.parse(localStorage.getItem('tablon.' + k)); return v == null ? d : v; } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem('tablon.' + k, JSON.stringify(v)); } catch (e) {} } };
 const COMPS = ['LPF', 'PN', 'FA'];
+const O = window.TABLON_OFICIAL; // fixtures, cuadros y resultados oficiales que viajan con la app
 const COPAS = ['CA', 'LIB', 'SUD', 'AFA']; // copas: solo cuadro (fixtures/CA) y resultados (resultados/CA)
 const S = { LS, modo: 'local', listo: false, user: null, admin: false, premium: false, nombre: LS.get('nombre', ''),
   res: {}, fxOf: {}, prode: LS.get('prode', {}), grupos: [], _l: [],
@@ -18,8 +19,8 @@ function local() {
   // se habilita en el teléfono de Daniel, abriendo una vez la app con ?admin=tablon
   if (/[?&]admin=tablon\b/.test(location.search)) LS.set('adminLocal', true);
   S.modo = 'local'; S.admin = !!LS.get('adminLocal', false); S.premium = true;
-  COMPS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = LS.get('prom.' + c, null); });
-  COPAS.forEach(c => { S.res[c] = LS.get('res.' + c, {}); S.fxOf[c] = LS.get('fx.' + c, null); S.escudos[c] = LS.get('esc.' + c, {}); });
+  COMPS.forEach(c => { S.res[c] = O.resultados(c, LS.get('res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('fx.' + c, null)); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = LS.get('prom.' + c, null); });
+  COPAS.forEach(c => { S.res[c] = O.resultados(c, LS.get('res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('fx.' + c, null)); S.escudos[c] = LS.get('esc.' + c, {}); });
   S.escudosOn = LS.get('escOn', true);
   S.listo = true;
 }
@@ -29,18 +30,18 @@ if (cfg && cfg.apiKey && window.firebase) {
     firebase.initializeApp(cfg); db = firebase.firestore(); auth = firebase.auth(); FV = firebase.firestore.FieldValue;
     S.modo = 'nube';
     COMPS.forEach(c => {
-      S.res[c] = LS.get('cache.res.' + c, {}); S.fxOf[c] = LS.get('cache.fx.' + c, null);
-      db.collection('resultados').doc(c).onSnapshot(d => { S.res[c] = (d.exists && d.data().m) || {}; LS.set('cache.res.' + c, S.res[c]); S.emit(); }, e => console.warn('resultados', e.code));
-      db.collection('fixtures').doc(c).onSnapshot(d => { S.fxOf[c] = d.exists ? d.data() : null; LS.set('cache.fx.' + c, S.fxOf[c]); S.emit(); }, e => console.warn('fixtures', e.code));
+      S.res[c] = O.resultados(c, LS.get('cache.res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('cache.fx.' + c, null));
+      db.collection('resultados').doc(c).onSnapshot(d => { const m = (d.exists && d.data().m) || {}; S.res[c] = O.resultados(c, m); LS.set('cache.res.' + c, m); S.emit(); }, e => console.warn('resultados', e.code));
+      db.collection('fixtures').doc(c).onSnapshot(d => { const x = d.exists ? d.data() : null; S.fxOf[c] = O.fixture(c, x); LS.set('cache.fx.' + c, x); S.emit(); }, e => console.warn('fixtures', e.code));
       S.escudos[c] = LS.get('cache.esc.' + c, {});
       db.collection('escudos').doc(c).onSnapshot(d => { S.escudos[c] = (d.exists && d.data().m) || {}; LS.set('cache.esc.' + c, S.escudos[c]); S.emit(); }, e => console.warn('escudos', e.code));
       S.promedios[c] = LS.get('cache.prom.' + c, null);
       db.collection('promedios').doc(c).onSnapshot(d => { S.promedios[c] = d.exists ? d.data() : null; LS.set('cache.prom.' + c, S.promedios[c]); S.emit(); }, e => console.warn('promedios', e.code));
     });
     COPAS.forEach(c => {
-      S.res[c] = LS.get('cache.res.' + c, {}); S.fxOf[c] = LS.get('cache.fx.' + c, null);
-      db.collection('resultados').doc(c).onSnapshot(d => { S.res[c] = (d.exists && d.data().m) || {}; LS.set('cache.res.' + c, S.res[c]); S.emit(); }, e => console.warn('resultados', e.code));
-      db.collection('fixtures').doc(c).onSnapshot(d => { S.fxOf[c] = d.exists ? d.data() : null; LS.set('cache.fx.' + c, S.fxOf[c]); S.emit(); }, e => console.warn('fixtures', e.code));
+      S.res[c] = O.resultados(c, LS.get('cache.res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('cache.fx.' + c, null));
+      db.collection('resultados').doc(c).onSnapshot(d => { const m = (d.exists && d.data().m) || {}; S.res[c] = O.resultados(c, m); LS.set('cache.res.' + c, m); S.emit(); }, e => console.warn('resultados', e.code));
+      db.collection('fixtures').doc(c).onSnapshot(d => { const x = d.exists ? d.data() : null; S.fxOf[c] = O.fixture(c, x); LS.set('cache.fx.' + c, x); S.emit(); }, e => console.warn('fixtures', e.code));
       S.escudos[c] = LS.get('cache.esc.' + c, {});
       db.collection('escudos').doc(c).onSnapshot(d => { S.escudos[c] = (d.exists && d.data().m) || {}; LS.set('cache.esc.' + c, S.escudos[c]); S.emit(); }, e => console.warn('escudos', e.code));
     });
@@ -96,7 +97,8 @@ S.guardarResultados = async (c, mapa) => {
   try { await ref.update(upd); } catch (e) { if (e.code === 'not-found') await ref.set({ m: Object.fromEntries(Object.entries(mapa).filter(([, r]) => r)) }); else throw e; }
 };
 S.guardarFixture = async (c, fx) => {
-  if (S.modo === 'local') { S.fxOf[c] = fx; LS.set('fx.' + c, fx); S.emit(); return; }
+  if (fx) fx = O.paraGuardar(c, fx);
+  if (S.modo === 'local') { S.fxOf[c] = O.fixture(c, fx); LS.set('fx.' + c, fx); S.emit(); return; }
   const ref = db.collection('fixtures').doc(c);
   if (fx) await ref.set(fx); else await ref.delete();
 };

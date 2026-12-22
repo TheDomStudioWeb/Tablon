@@ -126,13 +126,14 @@ function filaPartido(p, c, opt = {}) {
   const H = p.h || !p.hl ? club(p.h) : { n: p.hl, c: '?', ph: 1 }, A = p.a || !p.al ? club(p.a) : { n: p.al, c: '?', ph: 1 }, r = (S.res[c] || {})[p.id];
   const mid = r && r.l != null ? `<div class="score">${r.l} - ${r.v}</div>${r.e === 'J' ? `<div class="vivo">● EN VIVO${r.min != null ? " " + r.min + "'" : ''}</div>` : r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : r.p ? `<div class="tiny muted">pen. ${r.p === 'l' ? H.c : A.c}</div>` : ''}`
     : r && r.e === 'S' ? '<div class="tiny muted">SUSP.</div>' : `<div class="vs">VS</div><div class="tiny muted">${esc(p.t || '')}</div>`;
-  const z = opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
+  const z = p.iz ? 'Interzonal · ' : opt.zona && c !== 'LPF' ? `Zona ${M.zonaDe(compE(c), p.h) || '?'} · ` : '';
   return `<div class="pt" data-go="partido/${esc(p.id)}"><div class="eq${H.ph ? ' tbd' : ''}">${badge(H)}<b>${esc(corto(H))}</b></div><div class="mid">${mid}</div><div class="eq v${A.ph ? ' tbd' : ''}">${badge(A)}<b>${esc(corto(A))}</b></div>
-    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || c === 'AFA' || esConm(c) ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : esc(p.s || H.e || '')}</div></div>`;
+    <div class="meta">${z}${esClasico(p) && c === 'LPF' ? '<span class="tag au">CLÁSICO</span> ' : ''}${c === 'CA' || c === 'AFA' || esConm(c) ? esc([p.et || '', p.d ? fmtF(p.d) + (p.t ? ' ' + p.t : '') : '', p.s || (c === 'CA' || p.neutral ? 'Sede a confirmar' : H.e || '')].filter(Boolean).join(' · ')) : p.lc ? 'Localía a confirmar' : esc(p.s || H.e || '')}</div></div>`;
 }
 function avisoProv(c) {
+  if (c === 'PN' && S.fxOf.PN?.fechas?.some(f => f.est)) return `<div class="aviso">${ic('info')}<div><b>Cruces oficiales.</b> El torneo arranca el fin de semana del 6 de febrero; las fechas siguientes son estimadas hasta que la AFA publique el calendario.</div></div>`;
   if (S.fxOf[c]) return '';
-  return `<div class="aviso">${ic('alerta')}<div><b>Fixture provisorio.</b> El oficial 2027 se sortea en diciembre: los cruces y las fechas pueden cambiar. Las fechas son estimadas.</div></div>`;
+  return `<div class="aviso">${ic('alerta')}<div><b>Fixture provisorio.</b> Los equipos están confirmados. Las zonas, los cruces y las fechas son estimados hasta que los publique el Consejo Federal.</div></div>`;
 }
 const sel = (arr, v) => arr.map(([k, t]) => `<option value="${esc(k)}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const optsEquipos = (v, excluir) => COMPS.map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => t.id !== excluir && !t.ph).map(t => `<option value="${t.id}"${t.id === v ? ' selected' : ''}>${esc(t.n)}</option>`).join('')}</optgroup>`).join('');
@@ -141,7 +142,10 @@ const upsell = que => `<div class="card au"><h3 class="cz" style="color:var(--au
   <div class="row wrapf" style="margin-top:10px">${PRO.cobros ? '<button class="btn fill sm" data-go="cuenta">Comprar Tablón Pro</button>' : ''}<a class="btn ${PRO.cobros ? 'ghost' : 'fill'} sm" href="https://wa.me/${PRO.whatsapp}?text=${encodeURIComponent('Hola, quiero una clave de Tablón Pro')}" target="_blank" rel="noopener">Pedir mi clave</a><button class="btn sm" data-go="cuenta">Ya tengo clave</button></div></div>`;
 
 const inicioPartido = (p, f) => { if (!f || !f.d) return null; const t = /^\d{1,2}:\d{2}$/.test(p.t || '') ? p.t.padStart(5, '0') : '00:00'; return new Date(f.d + 'T' + t + ':00-03:00'); };
-const cerradoProde = (c, p, f) => { if ((S.res[c] || {})[p.id]) return true; const d = inicioPartido(p, f); if (!d) return false; return Date.now() > d.getTime() - (p.t ? 10 * 60000 : 0); };
+/* Cuándo cierra: a la hora del partido o, si todavía no tiene hora, cuando arranca el fin de semana de la fecha */
+const cierrePartido = (p, f) => inicioPartido(p, !p.t && f && f.desde ? { d: f.desde } : f);
+const estimada = (c, f) => !S.fxOf[c] || !!(f && f.est);
+const cerradoProde = (c, p, f) => { if ((S.res[c] || {})[p.id]) return true; const d = cierrePartido(p, f); if (!d) return false; return Date.now() > d.getTime() - (p.t ? 10 * 60000 : 0); };
 function linkAgenda(p, f) { const H = club(p.h), A = club(p.a), d = inicioPartido(p, f); if (!d) return '';
   const z = n => String(n).padStart(2, '0'), ymd = x => x.getFullYear() + z(x.getMonth() + 1) + z(x.getDate());
   let dates; if (p.t) { const fin = new Date(d.getTime() + 2 * 3600000), hm = x => ymd(x) + 'T' + z(x.getHours()) + z(x.getMinutes()) + '00'; dates = hm(d) + '/' + hm(fin); }
@@ -165,8 +169,8 @@ V.inicio = () => {
     <button class="atajo lleno" data-go="prode"><b>${pend || 'Listo'}</b><span>${pend ? (pend === 1 ? 'partido sin pronosticar' : 'partidos sin pronosticar') : 'Tu Prode de la fecha ' + n}</span></button>
     <button class="atajo linea" data-go="dt"><b>DT</b><span>Dirigí el partido vos</span></button>
   </div>
-  <h2>Fecha ${n}</h2><p class="small muted" style="margin-top:-4px">Fin de semana del ${fmtF(f.d)}${S.fxOf[c] ? '' : ' (estimado)'}</p>
-  ${clasicos.length ? `<p class="mano" style="margin-top:10px">¡Fecha de clásicos!</p>` : ''}
+  <h2>Fecha ${n}</h2><p class="small muted" style="margin-top:-4px">Fin de semana del ${fmtF(f.d)}${estimada(c, f) ? ' (estimado)' : ''}</p>
+  ${clasicos.length ? `<p class="mano" style="margin-top:10px">${clasicos.length > 1 ? '¡Fecha de clásicos!' : 'El clásico de la fecha'}</p>` : ''}
   <div class="card">${(clasicos.length ? clasicos.concat(f.ps.filter(p => !esClasico(p))) : f.ps).slice(0, 6).map(p => filaPartido(p, c, { zona: 1 })).join('')}
     ${f.ps.length > 6 ? `<button class="btn ghost block sm" style="margin-top:8px" data-go="fixture">Ver los ${f.ps.length} partidos</button>` : ''}</div>
   <h2>Así están ${c === 'LPF' ? (n <= 15 ? 'en el Apertura' : 'en el Clausura') : 'las posiciones'}</h2>
@@ -204,7 +208,7 @@ function miClubHTML() {
   return `<section class="camiseta" style="background:${rayas(t)}" aria-label="Tu club"><div class="dorso">
     <div class="row"><span class="mano sp">Tu club${nx ? ' · Fecha ' + nx.f.n : ''}</span><button class="lock" data-act="cambiarClub" style="color:#fff;min-height:40px">Cambiar</button></div>
     ${nx ? `${fecha}<h1 data-go="partido/${nx.p.id}" style="cursor:pointer">${esc(corto(H).toUpperCase())} <span class="vs" style="font-size:20px">vs</span> ${esc(corto(A).toUpperCase())}</h1>
-      <div class="small" style="color:#D5DCD7;margin-top:4px">${local ? 'De local' : 'De visitante'} en ${esc(nx.p.s || H.e || 'cancha a definir')}${S.fxOf[nx.c] ? '' : ' · fixture provisorio'}</div>${falta}
+      <div class="small" style="color:#D5DCD7;margin-top:4px">${local ? 'De local' : 'De visitante'} en ${esc(nx.p.s || H.e || 'cancha a definir')}${!S.fxOf[nx.c] ? ' · fixture provisorio' : nx.p.lc ? ' · localía a confirmar' : nx.f.est ? ' · fecha estimada' : ''}</div>${falta}
       <div class="acc"><a class="btn sm fill" href="${linkAgenda(nx.p, nx.f)}" target="_blank" rel="noopener">${ic('calendario', 18)} Agendar</a><button class="btn sm" data-act="dtDesde" data-l="${nx.p.h}" data-v="${nx.p.a}" data-yo="${id}">${ic('pizarra', 18)} Dirigirlo</button><button class="btn sm" data-go="club/${id}">Ver club</button></div>`
       : `<h1>${esc(t.n.toUpperCase())}</h1><p class="small" style="color:#D5DCD7;margin-top:6px">Sin partidos pendientes.</p>`}
     <div class="small" style="margin-top:12px;color:#D5DCD7">${pos ? `${esc(corto(t))}: ${pos}.º, ${row.pts || 0} pts ` : ''}<span class="forma">${(row.ult || []).map(u => `<i class="${u}"></i>`).join('')}</span></div>
@@ -217,10 +221,10 @@ V.fixture = () => {
   if (c === 'LPF' && vista !== 'fechas') return tabs + llaveHTML(vista);
   return `${tabs}${avisoProv(c)}
   <div class="fechabar"><button class="icbtn" data-act="fecha" data-d="-1" aria-label="Fecha anterior">‹</button>
-    <div class="t"><div class="cz b" style="font-size:17px">Fecha ${f.n}</div><div class="small muted">${fmtF(f.d)}${S.fxOf[c] ? '' : ' · estimada'}${c === 'LPF' ? ' · ' + (f.n <= 15 ? 'Apertura' : 'Clausura') : ''}</div></div>
+    <div class="t"><div class="cz b" style="font-size:17px">Fecha ${f.n}</div><div class="small muted">${fmtF(f.d)}${estimada(c, f) ? ' · estimada' : ''}${c === 'LPF' ? ' · ' + (f.n <= 15 ? 'Apertura' : 'Clausura') : ''}</div></div>
     <button class="icbtn" data-act="fecha" data-d="1" aria-label="Fecha siguiente">›</button></div>
   <div class="chips">${fx.fechas.map(x => `<button class="chip ${x.n === f.n ? 'on' : ''}" data-act="irFecha" data-n="${x.n}">${x.n}</button>`).join('')}</div>
-  ${c === 'LPF' && f.n === D.comps.LPF.fechaClasicos && !S.fxOf.LPF ? '<div class="aviso">' + ic('clasico') + '<div>Fecha de clásicos (provisoria): cada club juega contra su rival de toda la vida.</div></div>' : ''}
+  ${f.ps.some(p => p.iz) ? '<div class="aviso">' + ic('clasico') + '<div><b>Fecha interzonal.</b> Cada equipo juega contra uno de la otra zona. Donde dice «localía a confirmar», el sorteo todavía no informó quién es local.</div></div>' : ''}
   <div class="card">${f.ps.map(p => filaPartido(p, c, { zona: 1 })).join('')}</div>`;
 };
 
@@ -317,7 +321,7 @@ V.partido = id => {
       <div data-go="club/${A.id}">${badge(A, 'lg')}<div class="nm">${esc(A.n)}</div></div></div></div>
   ${p.serie ? serieCard(p) : ''}
   ${lineaEventos(p, r)}
-  ${!S.fxOf[c] ? '<div class="aviso">' + ic('alerta') + '<div>Cruce y fecha provisorios hasta el sorteo oficial.</div></div>' : ''}
+  ${COMPS.includes(c) && !S.fxOf[c] ? '<div class="aviso">' + ic('alerta') + '<div>Cruce y fecha provisorios hasta el sorteo oficial.</div></div>' : p.lc ? '<div class="aviso">' + ic('info') + '<div>Cruce oficial. Falta que la AFA confirme quién es local.</div></div>' : ''}
   <div class="card"><h3>La cancha</h3><div class="b">${esc(est || 'A definir')}</div><div class="small muted">${neutral ? 'Cancha neutral' + (ciudad ? ' · ' + esc(ciudad) : '') : esc(ciudad) + (H.pr ? ', ' + esc(H.pr) : '') + (H.cap && !p.s ? ' · capacidad ' + fmtN(H.cap) : '')}</div>
     <div class="row wrapf" style="margin-top:10px">${est && est !== 'A definir' ? `<a class="btn sm ghost" href="${maps}" target="_blank" rel="noopener">Cómo llegar</a>` : ''}${f && !r ? `<a class="btn sm ghost" href="${linkAgenda(p, f)}" target="_blank" rel="noopener">${ic('calendario', 18)} Agendar</a>` : ''}</div></div>
   <div class="grid2">${[H, A].map(t => `<div class="card"><div class="row">${badge(t)}<b class="small">${esc(t.n)}</b></div><div class="small muted" style="margin-top:6px">${t.a ? esc(t.a) + '<br>' : ''}${t.f ? 'Fundado en ' + t.f + '<br>' : ''}Últimos: <span class="forma">${ult(t.id).map(u => `<i class="${u}"></i>`).join('') || '—'}</span></div></div>`).join('')}</div>
@@ -512,7 +516,7 @@ const fJ = () => (S.fant && S.fant.J) || {};
 const apellido = n => { const p = String(n || '').trim().split(' '); return p.length > 1 && p[0].length <= 3 && p[0].endsWith('.') ? p.slice(1).join(' ') : (p.length > 1 ? p.slice(1).join(' ') : n); };
 function fFechas() {
   const fx = fixture('LPF');
-  return fx.fechas.map(f => { const ts = f.ps.map(p => inicioPartido(p, f)).filter(Boolean).map(d => d.getTime());
+  return fx.fechas.map(f => { const ts = f.ps.map(p => cierrePartido(p, f)).filter(Boolean).map(d => d.getTime());
     return { n: f.n, f, cierre: ts.length ? Math.min(...ts) : (f.d ? new Date(f.d + 'T00:00:00-03:00').getTime() : 0) }; });
 }
 function fAbierta() { const now = Date.now(); return fFechas().find(x => x.cierre > now) || null; }
@@ -666,7 +670,10 @@ async function fGuardar() {
 
 V.campania = () => {
   if (!S.premium) return `<div class="hero"><div class="kick">Campaña DT</div><h2 style="margin:6px 0">Llevá a tu club a la gloria</h2><p class="small muted">Elegí un equipo y dirigilo fecha por fecha en el Apertura de la Liga Profesional (con playoffs) o en tu zona de la Primera Nacional (con la final por el ascenso). El resto de los partidos se simula solo.</p></div>${upsell('La Campaña DT')}`;
-  const K = LS.get('camp', null);
+  let K = LS.get('camp', null);
+  // Campañas empezadas antes del sorteo: Madryn ocupa el lugar del 2.º ascendido; si la zona cambió de equipos, se empieza de nuevo
+  if (K && K.c === 'LPF' && JSON.stringify(K).includes('asc-reducido')) { K = JSON.parse(JSON.stringify(K).replaceAll('asc-reducido', 'madryn')); LS.set('camp', K); }
+  if (K) { const ids = new Set((campEquipos(K) || []).map(t => t.id)); if (!ids.has(K.yo) || K.fechas.some(f => f.ps.some(p => !ids.has(p.h) && !ids.has(p.a)))) { LS.set('camp', null); K = null; } }
   if (!K) return `<div class="hero"><div class="kick">Campaña DT</div><h2 style="margin:6px 0">Nueva campaña</h2><p class="small muted">Liga Profesional: 15 fechas del Apertura y playoffs. Primera Nacional: tu zona completa y, si salís primero, la final por el ascenso.</p></div>
     <div class="card col"><label class="tiny muted b">Torneo</label><select id="kC">${sel([['LPF','Liga Profesional · Apertura'],['PN','Primera Nacional · tu zona']], 'LPF')}</select>
     <label class="tiny muted b">Tu equipo</label><select id="kYo">${['LPF','PN'].map(c => `<optgroup label="${esc(D.comps[c].nombre)}">${equiposDe(c).filter(t => !t.ph).map(t => `<option value="${c}|${t.id}">${esc(t.n)}</option>`).join('')}</optgroup>`).join('')}</select>
@@ -715,7 +722,7 @@ V.canchas = () => {
     <a class="tiny" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Estadio ' + t.e + ' ' + (t.ci || ''))}" target="_blank" rel="noopener">Mapa</a></div></div>`).join('') || '<div class="empty">No hay canchas con esa búsqueda.</div>'}</div>
   <p class="tiny muted">Capacidades según las fichas públicas de cada torneo; pueden variar por obras o habilitaciones.</p>${firma()}`;
 };
-V.formato = () => `<h2>Cómo se juega en 2027</h2>${COMPS.map(c => `<div class="card"><h3 class="cz" style="color:var(--au)">${esc(D.comps[c].nombre)}</h3><p class="small">${esc(D.comps[c].formato)}</p><p class="tiny muted" style="margin-top:6px">${S.fxOf[c] ? 'Fixture oficial cargado.' : 'Fixture provisorio hasta el sorteo oficial.'}</p></div>`).join('')}<div class="aviso">${ic('info')}<div>${esc(D.notaProvisoria)}</div></div>${firma()}`;
+V.formato = () => `<h2>Cómo se juega en 2027</h2>${COMPS.map(c => `<div class="card"><h3 class="cz" style="color:var(--au)">${esc(D.comps[c].nombre)}</h3><p class="small">${esc(D.comps[c].formato)}</p><p class="tiny muted" style="margin-top:6px">${S.fxOf[c] ? 'Fixture oficial cargado.' : 'Fixture provisorio.'}</p></div>`).join('')}<div class="aviso">${ic('info')}<div>${esc(D.notaProvisoria)}</div></div>${firma()}`;
 
 /* Compra de Tablón Pro con Mercado Pago (pago único por temporada) */
 const fmtPesos = n => '$' + Math.round(n).toLocaleString('es-AR');
@@ -818,7 +825,7 @@ function adminCopa() { const of = S.fxOf.CA;
     <ol class="small muted" style="margin:8px 0 8px 18px"><li>Tocá «Copiar texto para la IA».</li><li>Pegalo en ChatGPT, Gemini o Claude junto con el cuadro oficial (texto o foto).</li><li>Pegá acá los 32 partidos que te devuelve, uno por renglón.</li></ol>
     <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_CA)}">Copiar texto para la IA</button>
     <textarea id="txtCA" rows="6" style="margin-top:8px" placeholder="Boca Juniors - Gimnasia y Esgrima (Chivilcoy)&#10;River Plate - Luján"></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admCA">Revisar cuadro</button>${of && of.cuadro ? '<button class="btn ghost sm" data-act="admCABorrar">Borrar sorteo</button>' : ''}</div><div id="caOut"></div>
+    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admCA">Revisar cuadro</button>${of && of.cuadro ? '<button class="btn ghost sm" data-act="admCABorrar">Volver al sorteo de la app</button>' : ''}</div><div id="caOut"></div>
     <p class="tiny muted" style="margin-top:6px">Los resultados se cargan tocando cada partido. Si empatan, elegí quién ganó por penales: el ganador pasa solo a la ronda siguiente.</p></div>
   ${escudosCopa()}`; }
 function escudosCopa() { const ts = idsCopa().flatMap(x => x.ids).map(club).filter(t => !t.ph), con = ts.filter(t => escudo(t.id)).length;
@@ -933,11 +940,11 @@ function vistaConm(c) {
         return `<div class="cupo"${t ? ` data-go="club/${t.id}"` : ''}><span class="tag ${k.f === 'G' ? 'ok' : 'au'}">${FASE_T[k.f]}</span><div class="sp"><div class="small muted">${esc(k.t)}</div>
           ${t ? `<div class="row">${badge(t)}<b>${esc(t.n)}</b></div>` : `<div class="b" style="color:var(--mu)">A confirmar${cand ? ': ' + cand : ''}</div>`}${!t && k.nota ? `<div class="tiny muted">${esc(k.nota)}</div>` : ''}</div></div>`; }).join('')}</div>`; }).join('')
       + (c === 'SUD' ? `<div class="card"><h3>Desde la Libertadores · 12</h3><p class="small">Los 4 perdedores de la Fase 3 entran a la fase de grupos, y los 8 terceros de grupo, a los playoffs.</p>${perdedoresF3().some(Boolean) ? '<div class="small" style="margin-top:6px">Perdedores de la Fase 3: ' + perdedoresF3().filter(Boolean).map(id => esc(corto(club(id)))).join(', ') + '</div>' : ''}</div>` : '')
-      + `<p class="tiny muted c">Estado al 8 de diciembre de 2026. Los lugares «A confirmar» se completan cuando terminen las ligas.</p>`;
+      + `<p class="tiny muted c">Clasificados definitivos al 22 de diciembre de 2026.</p>`;
   } else if (tab === 'previas') {
-    cuerpo = !L.sorteoP ? `<div class="aviso">${ic('reloj')}<div><b>Todavía no están los cruces.</b> ${c === 'SUD' ? 'La primera fase arranca el 2 de marzo de 2027: cruces de ida y vuelta entre clubes del mismo país; los 16 ganadores pasan a grupos.' : 'Arrancan el 2 de febrero de 2027. Los 4 ganadores de la Fase 3 van a la fase de grupos; los 4 perdedores, a la Copa Sudamericana.'}</div></div>`
+    cuerpo = !L.sorteoP ? `<div class="aviso">${ic('reloj')}<div><b>Todavía no están los cruces.</b> ${c === 'SUD' ? 'La primera fase arranca el 23 de febrero de 2027: cruces de ida y vuelta entre clubes del mismo país; los 16 ganadores pasan a grupos.' : 'Arrancan el 2 de febrero de 2027. Los 4 ganadores de la Fase 3 van a la fase de grupos; los 4 perdedores, a la Copa Sudamericana.'}</div></div>`
       : CP.previas.map(([k, n, t]) => (L.previas[k] || []).length ? `<h2>${t}</h2><div class="series">${L.previas[k].map(filaSerie).join('')}</div>` : '').join('')
-      + `<p class="tiny muted c">Ida y vuelta. Si empatan en el global, penales.</p>`;
+      + `<p class="tiny muted c">Ida y vuelta. Si empatan en el global, penales. Días y horarios en hora argentina.${c === 'LIB' ? ' En la Fase 3, la localía se define por el ranking de la CONMEBOL.' : ''}</p>`;
   } else if (tab === 'grupos') {
     const gk = c + 'Grupo', gs = Object.keys(L.grupos), g = P[gk] && L.grupos[P[gk]] ? P[gk] : gs[0];
     if (!gs.length) cuerpo = `<div class="aviso">${ic('reloj')}<div><b>Los grupos se sortean el 17 de marzo de 2027.</b> Son 8 grupos de 4. ${c === 'SUD' ? 'El 1.º va directo a octavos y el 2.º juega los playoffs contra un tercero de la Libertadores.' : 'Pasan los 2 primeros a octavos y el 3.º va a la Copa Sudamericana.'}</div></div>`;
@@ -1045,7 +1052,7 @@ function cuadroAFA() {
       const p = Object.assign({ id, h, a, hl, al, d: it.d, s: it.s, ci: it.ci, ko: true, neutral: !!it.neutral, et: it.t }, meta[id] || {}); p.w = ganadorKO(p, R[id]); W[it.id] = p.w;
       partidos.push(p); items[it.id] = { it, p, campeon: p.w }; }
     if (it.tipo === 'serie') { const sr = serieKO(id, it.h, it.a, R, it.d[0], it.d[1], null, null, meta, it.t);
-      if (!meta[id + '-i']?.s) sr.ida.s = it.sI; if (!meta[id + '-v']?.s) sr.vta.s = it.sV; W[it.id] = sr.w;
+      if (it.hora) [sr.ida, sr.vta].forEach(p => { if (!p.t) p.t = it.hora; }); if (!meta[id + '-i']?.s) sr.ida.s = it.sI; if (!meta[id + '-v']?.s) sr.vta.s = it.sV; W[it.id] = sr.w;
       partidos.push(sr.ida, sr.vta); series.push(sr); items[it.id] = { it, sr, campeon: sr.w }; }
     if (it.tipo === 'tri') { const [A, B, Cc] = it.eq.map((x, i) => set[it.id + '.' + i] || x);
       const m1 = Object.assign({ id: id + '-1', h: A, a: B, d: it.d, s: it.s, ci: it.ci, ko: true, neutral: true, et: it.t + ' · Partido 1' }, meta[id + '-1'] || {});
@@ -1111,7 +1118,7 @@ V.admin = () => {
     <ol class="small muted" style="margin:8px 0 8px 18px"><li>Tocá «Copiar texto para la IA».</li><li>Pegalo en ChatGPT, Gemini o Claude y abajo pegá el fixture oficial (copiado de la web o de una foto).</li><li>Copiá el JSON que te devuelve y pegalo acá.</li></ol>
     <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_FX(c))}">Copiar texto para la IA</button>
     <textarea id="txtFx" rows="5" style="margin-top:8px" placeholder='{"zonas":{...},"fechas":[...]}'></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admFx">Revisar fixture</button>${of ? '<button class="btn ghost sm" data-act="admFxBorrar">Volver al provisorio</button>' : ''}</div><div id="fxOut"></div></div>
+    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admFx">Revisar fixture</button>${of ? '<button class="btn ghost sm" data-act="admFxBorrar">Volver al fixture de la app</button>' : ''}</div><div id="fxOut"></div></div>
   <div class="card"><h3>4 · Escudos</h3>
     <label class="row small" style="justify-content:space-between;margin:4px 0 10px"><span>Mostrar escudos en la app</span><input type="checkbox" data-ch="escOn" ${S.escudosOn ? 'checked' : ''} style="width:auto"></label>
     <p class="small muted">Elegí varias imágenes juntas (PNG con fondo transparente). Nombrá cada archivo como el club: <code>boca.png</code>, <code>river plate.png</code>, <code>gimnasia lp.png</code>. Se achican solas.</p>
@@ -1273,7 +1280,7 @@ document.addEventListener('click', async e => {
         case 'admCAOk': { if (!caPendiente) return; const prev = S.fxOf.CA || {};
           await S.guardarFixture('CA', { oficial: true, ts: Date.now(), cuadro: caPendiente.cuadro.map(([h, a]) => [h, a]), equipos: caPendiente.nuevos, meta: prev.meta || {} });
           caPendiente = null; P.copaTab = 'cuadro'; toast('Cuadro de la Copa guardado'); return render(); }
-        case 'admCABorrar': if (confirmar('¿Borrar el sorteo de la Copa? Los resultados cargados quedan guardados.')) { await S.guardarFixture('CA', null); render(); } return;
+        case 'admCABorrar': if (confirmar('¿Volver al sorteo que trae la app? Los resultados cargados quedan guardados.')) { await S.guardarFixture('CA', null); render(); } return;
         case 'admCAMeta': { const cc = d.c || 'CA', of = Object.assign({}, S.fxOf[cc] || {}), meta = Object.assign({}, of.meta || {});
           const m = { d: $('#mD').value, t: $('#mT').value, s: $('#mS').value.trim(), ci: $('#mC').value.trim() }; Object.keys(m).forEach(k => { if (!m[k]) delete m[k]; });
           meta[d.id] = m; of.meta = meta; if (!of.ts) of.ts = Date.now(); await S.guardarFixture(cc, of); toast('Fecha y sede guardadas'); return render(); }
@@ -1342,7 +1349,7 @@ document.addEventListener('click', async e => {
               <button class="btn fill block" style="margin-top:8px" data-act="admFxOk">Guardar como fixture oficial</button>`; }
           catch (er) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${esc(er.message)}</div>`; } return; }
         case 'admFxOk': if (!fxPendiente) return; await S.guardarFixture(P.comp, fxPendiente); fxPendiente = null; toast('Fixture oficial guardado'); return render();
-        case 'admFxBorrar': if (confirmar('¿Volver al fixture provisorio? Los resultados cargados quedan guardados.')) { await S.guardarFixture(P.comp, null); render(); } return;
+        case 'admFxBorrar': if (confirmar('¿Volver al fixture que trae la app? Los resultados cargados quedan guardados.')) { await S.guardarFixture(P.comp, null); render(); } return;
         case 'admClaves': { const n = Math.max(1, Math.min(50, +$('#cN').value || 1)), ks = await S.generarClaves(n, $('#cNota').value.trim());
           $('#clavesOut').innerHTML = `<textarea rows="${Math.min(8, n + 1)}" style="margin-top:8px">${ks.join('\n')}</textarea><button class="btn sm" data-act="copiar" data-t="${esc(ks.join('\n'))}">Copiar claves</button>`; return; }
         case 'admVerClaves': { const L = await S.listarClaves();
