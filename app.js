@@ -268,11 +268,11 @@ V.tablas = () => {
       : `<div class="card"><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Jugador</th><th style="text-align:left">Club</th><th>Goles</th></tr></thead><tbody>${rows.map((x, i) => `<tr data-go="club/${x.cid}"><td><span class="pos">${i + 1}</span></td><td class="n"><span>${esc(x.j)}</span></td><td class="n"><div>${badge(club(x.cid))}<span>${esc(club(x.cid).c)}</span></div></td><td class="pts">${x.g}</td></tr>`).join('')}</tbody></table></div>
        <p class="small muted">Se arma con los goles que el administrador carga en el minuto a minuto de cada partido.</p>`;
   } else if (c === 'LPF' && v === 'PR') {
-    const base = S.promedios.LPF, rows = M.promedios(equiposDe('LPF'), base, tablaLPF('AN', R));
+    const base = S.promedios.LPF, rows = M.promedios(equiposDe('LPF'), base, tablaLPF('AN', R)), ult = rows.filter(x => x.pj).length - 1;
     cuerpo = !base ? `<div class="card"><h3>Tabla de promedios</h3><p class="small muted">Todavía no está cargada la base de las temporadas anteriores. ${S.admin ? 'Cargala desde el Panel de administración (sección «Promedios»).' : 'Aparece cuando el administrador la cargue.'}</p></div>` :
     `<div class="card"><table class="tb"><thead><tr><th>#</th><th style="text-align:left">Equipo</th><th>PTS</th><th>PJ</th><th>PROM</th></tr></thead><tbody>${rows.map((x, i) => { const t = club(x.id);
-      return `<tr class="${i === rows.length - 1 ? 'desc' : ''}" data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(t.n)}</span></div></td><td>${x.pts}</td><td>${x.pj}</td><td class="pts">${x.prom.toFixed(3)}${x.nuevo ? '*' : ''}</td></tr>`; }).join('')}</tbody></table></div>
-     <p class="small muted">Puntos de las últimas temporadas más los de 2027, divididos por los partidos jugados. El último desciende. Los recién ascendidos dividen solo por lo que jugaron en Primera. * Sin base cargada: cuenta solo 2027.</p>`;
+      return `<tr class="${i === ult ? 'desc' : ''}" data-go="club/${t.id}"><td><span class="pos">${i + 1}</span></td><td class="n"><div>${badge(t)}<span>${esc(t.n)}</span></div></td><td>${x.pts}</td><td>${x.pj}</td><td class="pts">${x.pj ? x.prom.toFixed(3) : '–'}${x.nuevo ? '*' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+     <p class="small muted">Puntos de 2025, 2026 y 2027, divididos por los partidos jugados. El último desciende. * Recién ascendido: cuenta solo 2027. Gimnasia de Mendoza ascendió para 2026 y no suma 2025.</p>`;
   } else if (c === 'LPF') {
     const rows = tablaLPF(v, R);
     cuerpo = `<div class="card">${tablaHTML(rows, c, v === 'AN' ? { desc: 1 } : { cut: 16 })}</div>
@@ -1127,16 +1127,16 @@ V.admin = () => {
     <p class="tiny muted">Tocá un escudo para cambiar ese solo. ${Object.keys(S.escudos[c] || {}).length} de ${equiposDe(c).filter(t => !t.ph).length} cargados en ${esc(D.comps[c].nombre)}.</p>
     ${Object.keys(S.escudos[c] || {}).length ? `<button class="btn ghost sm" data-act="escBorrar">Quitar todos los de ${esc(D.comps[c].corto)}</button>` : ''}</div>
   ${c === 'LPF' ? `<div class="card"><h3>5 · Promedios</h3><p class="small">Estado: ${S.promedios.LPF ? `<span class="tag ok">CARGADA</span> base de ${Object.keys(S.promedios.LPF.base || {}).length} equipos` : '<span class="tag au">SIN BASE</span>'}</p>
-    <p class="small muted">Copiá el texto para la IA, pegalo junto con la tabla de promedios 2026 (al cierre de la temporada) y pegá acá lo que te devuelve.</p>
+    <p class="small muted">La base oficial (2025 y 2026) ya viene con la app. Solo si hay que corregirla: copiá el texto para la IA, pegalo con la tabla de promedios y pegá acá lo que te devuelve.</p>
     <button class="btn sm" data-act="copiar" data-t="${esc(PROMPT_PROM)}">Copiar texto para la IA</button>
     <textarea id="txtProm" rows="4" style="margin-top:8px" placeholder='{"Boca Juniors":{"pts":180,"pj":96}, ...}'></textarea>
-    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admProm">Revisar y guardar</button>${S.promedios.LPF ? '<button class="btn ghost sm" data-act="admPromBorrar">Borrar base</button>' : ''}</div><div id="promOut"></div></div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn sp" data-act="admProm">Revisar y guardar</button>${S.promedios.LPF && !S.promedios.LPF.oficial ? '<button class="btn ghost sm" data-act="admPromBorrar">Volver a la oficial</button>' : ''}</div><div id="promOut"></div></div>` : ''}
   <div class="card"><h3>${c === 'LPF' ? 6 : 5} · Claves de Tablón Pro</h3><div class="row"><input id="cN" type="number" min="1" max="50" value="5" style="width:80px"><input id="cNota" placeholder="Nota (a quién se la diste)"><button class="btn fill sm" data-act="admClaves">Generar</button></div>
     <div id="clavesOut"></div><button class="btn ghost sm" style="margin-top:8px" data-act="admVerClaves">Ver todas las claves</button></div>
   <div class="card small muted"><h3 style="color:var(--tx)">${c === 'LPF' ? 7 : 6} · Sumar otro administrador</h3>Pedile que entre a Tablón, abra «Mi cuenta» y te pase su código de usuario. En la consola de Firebase, Firestore, creá en la colección <code>admins</code> un documento con ese código como ID (puede estar vacío).</div>`;
 };
-const PROMPT_PROM = `Te paso la tabla de promedios del fútbol argentino al cierre de la temporada 2026. Para cada club armá un JSON con los PUNTOS y los PARTIDOS JUGADOS que suma en las temporadas que cuentan para el promedio (sin incluir 2027). Respondé SOLO con el JSON, con este formato exacto:
-{"Boca Juniors":{"pts":180,"pj":96},"River Plate":{"pts":175,"pj":96}}
+const PROMPT_PROM = `Te paso la tabla de promedios del fútbol argentino al cierre de la temporada 2026. Para cada club armá un JSON con los PUNTOS y los PARTIDOS JUGADOS que suma entre las temporadas 2025 y 2026 (no incluyas 2024 ni 2027). Respondé SOLO con el JSON, con este formato exacto:
+{"Boca Juniors":{"pts":125,"pj":64},"River Plate":{"pts":108,"pj":64}}
 Usá el nombre completo y habitual de cada club. No inventes números: copiá los de la tabla.
 Esta es la tabla:
 `;
@@ -1250,7 +1250,7 @@ document.addEventListener('click', async e => {
             await S.guardarPromedios('LPF', { base, ts: Date.now() }); toast('Base de promedios guardada');
             out.innerHTML = `<div class="small" style="color:var(--ok);margin-top:8px">✓ ${Object.keys(base).length} equipos.${no.length ? ' No reconocí: ' + esc(no.join(', ')) : ''}</div>`; }
           catch (er) { out.innerHTML = `<div class="small" style="color:var(--no);margin-top:8px">✕ ${esc(er.message)}</div>`; } return; }
-        case 'admPromBorrar': if (confirmar('¿Borrar la base de promedios?')) { await S.guardarPromedios('LPF', null); render(); } return;
+        case 'admPromBorrar': if (confirmar('¿Borrar tu base y volver a la oficial?')) { await S.guardarPromedios('LPF', null); render(); } return;
         case 'instalar': if (P.instalar) { P.instalar.prompt(); P.instalar = null; } return cerrarSheet();
         case 'copaSel': P.copa = d.v; return render();
         case 'admAFA': { const of = Object.assign({}, S.fxOf.AFA || {}), set = Object.assign({}, of.set || {}); document.querySelectorAll('[data-afa]').forEach(el => { if (el.value) set[el.dataset.afa] = el.value; else delete set[el.dataset.afa]; });

@@ -163,6 +163,16 @@ const O = {
   res: { AFA: { 'AFA-TC': { l: 0, v: 4, e: 'F' } } }   // Trofeo de Campeones 2026: Belgrano 0 - 4 River (19/12/2026)
 };
 
+/* ===== Promedios: puntos de 2025 y 2026. Para 2027 ya no cuenta 2024. Todos jugaron 32 partidos por temporada;
+   Gimnasia de Mendoza ascendió para 2026. Godoy Cruz y Deportivo Madryn arrancan de cero. ===== */
+const PROM = 'central:66:62 boca:62:63 argentinos:57:60 river:53:55 ind-rivadavia:43:57 lanus:50:50 barracas:49:47 velez:40:56 '
+  + 'gimnasia-lp:38:57 independiente:47:47 san-lorenzo:51:41 huracan:47:44 instituto:34:55 racing:53:36 estudiantes:42:47 tigre:49:39 '
+  + 'belgrano:37:49 defensa:38:47 gimnasia-m::41 union:39:42 sarmiento:35:40 riestra:52:23 talleres:34:39 newells:33:38 platense:35:36 '
+  + 'central-cordoba:42:27 banfield:35:33 atl-tucuman:34:32';
+O.prom = { LPF: { oficial: true, ts: TS, base: Object.fromEntries(pares(PROM).map(([id, a, b]) => [id, { pts: +a + +b, pj: a ? 64 : 32 }])) } };
+/* Vale la base oficial, salvo que el administrador haya cargado una después */
+O.promedios = (c, doc) => { const b = O.prom[c] || null; return doc && (!b || (doc.ts || 0) > b.ts) ? doc : b; };
+
 /* Firestore no acepta listas dentro de listas: los cruces se guardan como texto y se arman al leer */
 const LISTAS = ['cuadro', 'previas', 'playoffs', 'octavos'];
 O.leer = doc => { if (!doc) return null; const o = Object.assign({}, doc); LISTAS.forEach(k => { if (typeof o[k] === 'string') o[k] = JSON.parse(o[k]); }); return o; };

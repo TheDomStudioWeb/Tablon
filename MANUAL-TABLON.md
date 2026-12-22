@@ -20,6 +20,7 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - **Primera:** 30 equipos en una sola tabla (ya no hay zonas), 30 fechas: Apertura (1 a 15, del 24/1 al 9/5) y Clausura (16 a 30, del 4/7 al 7/11). Cada equipo juega una vez contra los otros 29 y dos contra su clásico o pareja. Suben Godoy Cruz y Deportivo Madryn; bajan Aldosivi y Estudiantes de Río Cuarto. Falta que la Liga publique días y horarios.
 - **Primera Nacional:** zonas del sorteo, 36 fechas. Suben San Martín de Formosa y Cipolletti (Federal A), Excursionistas y Arsenal (B Metro). Bajan Acassuso, San Miguel y Nueva Chicago a la B Metro y Güemes al Federal A. Arranca el fin de semana del 6/2; las demás fechas son estimadas. Las fechas 7 y 25 son interzonales: los cruces son oficiales, pero la localía solo está confirmada en Rafaela – Aldosivi.
 - **Federal A:** los 36 equipos están confirmados (suben Altos Hornos Zapla, Juventud Unida de Gualeguaychú, Huracán de Ingeniero White y Pacífico de General Alvear). Las zonas y el fixture son estimados hasta que los publique el Consejo Federal.
+- **Promedios:** la base suma 2025 y 2026 (2024 ya no cuenta) y viene en `oficial.js`. Todos arrancan con 64 partidos, salvo Gimnasia de Mendoza (32, ascendió para 2026). Godoy Cruz y Madryn arrancan de cero. Si se carga otra base desde el panel, manda esa; «Volver a la oficial» la borra.
 - **Dónde están:** los clubes en `data.js`; los fixtures, los cuadros y los resultados oficiales en `oficial.js`. Vienen con la app, sin cargar nada desde el panel. Lo que guarde el administrador (sedes, horarios, resultados, sorteos nuevos) se suma encima. «Volver al fixture de la app» borra lo cargado a mano y deja lo oficial.
 - **Cierre del Prode y la Fantasía:** mientras un partido de Primera o de la Nacional no tenga hora cargada, cierra el viernes de esa fecha a las 0.
 
@@ -101,6 +102,7 @@ El creador del grupo elige cuál se usa tocándola. En las dos, el ×2 duplica u
 
 ## Manual en PDF
 - **Mi cuenta** → **Manual de uso** → **Descargar**: el manual completo de Tablón con índice y capturas (archivo `manual-tablon.pdf` del repo).
+- Se edita en `manual/manual.html` (las capturas están en `manual/capturas`) y se arma con `node manual/armar.js`.
 
 
 ## Fútbol de Fantasía de Primera (Tablón Pro)

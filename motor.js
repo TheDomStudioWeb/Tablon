@@ -211,7 +211,7 @@ M.promedios = (equipos, base, anual) => {
   const B = (base && base.base) || {};
   return equipos.map(t => { const b = B[t.id] || { pts: 0, pj: 0 }, a = anual.find(x => x.id === t.id) || { pts: 0, pj: 0 };
     const pts = (+b.pts || 0) + a.pts, pj = (+b.pj || 0) + a.pj; return { id: t.id, pts, pj, prom: pj ? pts / pj : 0, nuevo: !B[t.id] }; })
-    .sort((x, y) => y.prom - x.prom);
+    .sort((x, y) => (y.pj > 0) - (x.pj > 0) || y.prom - x.prom);   // sin partidos todavía: al final
 };
 
 /* Parser de resultados pegados como texto: "Boca 2 - 1 River" */

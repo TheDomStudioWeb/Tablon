@@ -19,7 +19,7 @@ function local() {
   // se habilita en el teléfono de Daniel, abriendo una vez la app con ?admin=tablon
   if (/[?&]admin=tablon\b/.test(location.search)) LS.set('adminLocal', true);
   S.modo = 'local'; S.admin = !!LS.get('adminLocal', false); S.premium = true;
-  COMPS.forEach(c => { S.res[c] = O.resultados(c, LS.get('res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('fx.' + c, null)); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = LS.get('prom.' + c, null); });
+  COMPS.forEach(c => { S.res[c] = O.resultados(c, LS.get('res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('fx.' + c, null)); S.escudos[c] = LS.get('esc.' + c, {}); S.promedios[c] = O.promedios(c, LS.get('prom.' + c, null)); });
   COPAS.forEach(c => { S.res[c] = O.resultados(c, LS.get('res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('fx.' + c, null)); S.escudos[c] = LS.get('esc.' + c, {}); });
   S.escudosOn = LS.get('escOn', true);
   S.listo = true;
@@ -35,8 +35,8 @@ if (cfg && cfg.apiKey && window.firebase) {
       db.collection('fixtures').doc(c).onSnapshot(d => { const x = d.exists ? d.data() : null; S.fxOf[c] = O.fixture(c, x); LS.set('cache.fx.' + c, x); S.emit(); }, e => console.warn('fixtures', e.code));
       S.escudos[c] = LS.get('cache.esc.' + c, {});
       db.collection('escudos').doc(c).onSnapshot(d => { S.escudos[c] = (d.exists && d.data().m) || {}; LS.set('cache.esc.' + c, S.escudos[c]); S.emit(); }, e => console.warn('escudos', e.code));
-      S.promedios[c] = LS.get('cache.prom.' + c, null);
-      db.collection('promedios').doc(c).onSnapshot(d => { S.promedios[c] = d.exists ? d.data() : null; LS.set('cache.prom.' + c, S.promedios[c]); S.emit(); }, e => console.warn('promedios', e.code));
+      S.promedios[c] = O.promedios(c, LS.get('cache.prom.' + c, null));
+      db.collection('promedios').doc(c).onSnapshot(d => { const x = d.exists ? d.data() : null; S.promedios[c] = O.promedios(c, x); LS.set('cache.prom.' + c, x); S.emit(); }, e => console.warn('promedios', e.code));
     });
     COPAS.forEach(c => {
       S.res[c] = O.resultados(c, LS.get('cache.res.' + c, {})); S.fxOf[c] = O.fixture(c, LS.get('cache.fx.' + c, null));
@@ -116,7 +116,7 @@ S.setEscudosOn = async on => {
 };
 /* ---- Promedios: base de las temporadas anteriores (la carga un admin) ---- */
 S.guardarPromedios = async (c, data) => {
-  if (S.modo === 'local') { S.promedios[c] = data; LS.set('prom.' + c, data); S.emit(); return; }
+  if (S.modo === 'local') { S.promedios[c] = O.promedios(c, data); LS.set('prom.' + c, data); S.emit(); return; }
   const ref = db.collection('promedios').doc(c); if (data) await ref.set(data); else await ref.delete();
 };
 /* ---- Mi club ---- */
