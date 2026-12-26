@@ -456,10 +456,19 @@ function momentoSVG(L) {
   const h = L.mhist; if (!h.length) return '';
   const W = 300, H = 56, n = Math.max(95, h.length), bw = W / n;
   const bars = h.map((x, i) => { const v = Math.max(-5, Math.min(5, x.v)), alto = Math.abs(v) / 5 * (H / 2 - 4);
-    return `<rect x="${(i * bw).toFixed(1)}" y="${v >= 0 ? H / 2 - alto : H / 2}" width="${Math.max(1, bw - .6).toFixed(1)}" height="${alto.toFixed(1)}" class="${v >= 0 ? 'm0' : 'm1'}"/>${x.g != null ? `<circle cx="${(i * bw + bw / 2).toFixed(1)}" cy="${x.g === 0 ? 5 : H - 5}" r="3.2" class="mg"/>` : ''}`; }).join('');
+    return `<rect x="${(i * bw).toFixed(1)}" y="${v >= 0 ? H / 2 - alto : H / 2}" width="${Math.max(1, bw - .6).toFixed(1)}" height="${alto.toFixed(1)}" class="${v >= 0 ? 'm0' : 'm1'}"/>${x.g != null ? `<path d="M${(i * bw + bw / 2).toFixed(1)} ${x.g === 0 ? 5 : H - 5}h.01" class="mg"/>` : ''}`; }).join('');
   const et = h.findIndex(x => x.p === 2);
   return `<div class="momento"><div class="tiny muted b row" style="justify-content:space-between"><span>${esc(L.eq[0].c)} ataca</span><span>MOMENTO DEL PARTIDO</span><span>${esc(L.eq[1].c)} ataca</span></div>
   <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${H / 2}" x2="${W}" y2="${H / 2}" class="mz"/>${et > 0 ? `<line x1="${et * bw}" y1="0" x2="${et * bw}" y2="${H}" class="me"/>` : ''}${bars}</svg></div>`;
+}
+/* Las dos formaciones paradas en la cancha durante el partido (solo en PC). El local ataca hacia la derecha; las rojas sacan un jugador. */
+function formacionesSVG(L) {
+  const lado = s => { const t = L.t[s], c = L.eq[s].col || ['#F1F3EC', '#17221C'], mio = s === L.yo, x = v => (s ? 200 - v : v).toFixed(1);
+    const lin = t.form.split('-').map(Number); for (let k = 0; k < L.rojas[s]; k++) lin[lin.indexOf(Math.max(...lin))]--;
+    const corre = { ofensivo: 5, defensivo: -4, contragolpe: -2 }[t.estilo] || 0, sube = { alta: 3, baja: -3 }[t.presion] || 0, paso = 58 / (lin.length - 1);
+    const pts = [[8, 50]].concat(lin.flatMap((n, i) => Array.from({ length: n }, (_, j) => [27 + i * paso + corre + sube, 50 + (j - (n - 1) / 2) * (n > 4 ? 17 : n > 3 ? 21 : 25) + (s ? 2.5 : -2.5)])));
+    return pts.map(([a, y]) => `<circle cx="${x(a)}" cy="${y}" r="3.1" fill="${c[0]}" stroke="${c[1]}" stroke-width="1.1"/><circle cx="${x(a)}" cy="${y}" r="4.1" stroke="${mio ? '#F4E27A' : 'rgba(241,243,236,.55)'}" stroke-width="${mio ? .9 : .5}"/>`).join(''); };
+  return `<svg class="forms" viewBox="0 0 200 100" role="img" aria-label="${esc(L.eq[0].n)} ${L.t[0].form}, ${esc(L.eq[1].n)} ${L.t[1].form}" fill="none"><path d="M0 26H22V74H0M200 26H178V74H200" stroke="rgba(241,243,236,.45)" stroke-width=".7"/>${lado(0)}${lado(1)}</svg>`;
 }
 function dtLive() {
   const L = P.live, yo = L.yo, ev = L.ev.slice(-40), en = L.en[yo];
@@ -468,7 +477,8 @@ function dtLive() {
   return dos(`<div class="card" style="margin-top:12px"><div class="marcador"><div>${badge(L.eq[0], 'lg')}<div class="nm">${esc(L.eq[0].n)}${yo === 0 ? ' <span class="tag au">VOS</span>' : ''}</div></div>
     <div><div class="g">${L.g[0]} - ${L.g[1]}</div><div class="reloj">${L.fin ? 'FINAL' : L.min === 0 ? 'Previa' : L.entretiempo ? 'ENTRETIEMPO' : L.reloj()}</div>${L.pen ? `<div class="tiny muted">Penales ${L.pen[0]}-${L.pen[1]}</div>` : ''}</div>
     <div>${badge(L.eq[1], 'lg')}<div class="nm">${esc(L.eq[1].n)}${yo === 1 ? ' <span class="tag au">VOS</span>' : ''}</div></div></div>
-  <div class="cancha" style="margin-top:12px"><div class="pelota" style="left:${Math.max(6, Math.min(94, ballX))}%;top:${30 + (L.min * 37 % 40)}%"></div><div class="gol-fx ${P.golFx ? 'on' : ''}">¡GOOOL!</div></div>
+  ${PC.matches ? `<div class="parados"><span class="mano">${[0, 1].map(s => `${esc(corto(L.eq[s]))}, ${L.t[s].form}`).join('</span><span class="mano">')}</span></div>` : ''}
+  <div class="cancha" style="margin-top:12px">${PC.matches ? formacionesSVG(L) : ''}<div class="pelota" style="left:${Math.max(6, Math.min(94, ballX))}%;top:${30 + (L.min * 37 % 40)}%"></div><div class="gol-fx ${P.golFx ? 'on' : ''}">¡GOOOL!</div></div>
   ${momentoSVG(L)}
   <div class="row tiny muted" style="margin-top:8px;justify-content:space-between"><span>Posesión ${pos}%</span><span>Tiros ${L.tiros[0]} (${L.arco[0]}) · ${L.tiros[1]} (${L.arco[1]})</span><span>${100 - pos}%</span></div>
   <div class="barra"><i style="width:${pos}%;background:var(--au)"></i><i style="flex:1;background:var(--br)"></i></div>
@@ -478,7 +488,7 @@ function dtLive() {
     ${[1, 2, 4].map(v => `<button class="btn sm ${P.vel === v ? 'fill' : ''}" data-act="dtVel" data-v="${v}">x${v}</button>`).join('')}
     <button class="btn sm" data-act="dtCambio">Cambio ${L.cambios[yo]}/5</button></div>
   ${L.entretiempo ? '<div class="aviso">' + ic('reloj') + '<div>Entretiempo: es el momento para cambios y ajustar la táctica. Los cambios acá no gastan ventana.</div></div>' : ''}
-  <details class="card" ${P.timer ? '' : 'open'}><summary class="b">Táctica en vivo</summary><div style="margin-top:10px">${tacticaHTML(L.t[yo], 'liveTac')}</div></details>`}`, `
+  <details class="card" ${P.timer && !PC.matches ? '' : 'open'}><summary class="b">Táctica en vivo</summary><div style="margin-top:10px">${tacticaHTML(L.t[yo], 'liveTac')}</div></details>`}`, `
   <div class="card relato"><h3>Relato</h3><div class="feed">${ev.slice().reverse().map(e => `<div class="ev ${e.tipo}"><span class="m">${e.m}</span><span class="t">${esc(e.txt)}</span></div>`).join('') || '<div class="small muted">Esperando el pitazo inicial…</div>'}</div></div>`);
 }
 function dtFin() {
@@ -501,7 +511,7 @@ function dtTick() {
   if (location.hash === '#dt') render(); else dtStop();
 }
 function dtPlay() { const L = P.live; if (!L || L.fin) return; if (P.timer) return dtStop(), render();
-  if (L.entretiempo) L.entretiempo = false; P.timer = setInterval(dtTick, [0, 650, 320, 140][P.vel] || 650); render(); }
+  if (L.entretiempo) L.entretiempo = false; P.timer = setInterval(dtTick, { 1: 650, 2: 320, 4: 140 }[P.vel] || 650); render(); }
 
 /* ===== Campaña DT (Pro) ===== */
 function campNueva(c, yo) {
@@ -1220,6 +1230,7 @@ function render() {
   const y = window.scrollY, html = V[vista](arg), nueva = render._ultima !== h;
   $('#app').innerHTML = html;
   if (nueva) { const a = $('#app'); a.classList.remove('entra'); void a.offsetWidth; a.classList.add('entra'); rodar(a); }
+  else $('#app').classList.remove('entra');  // si no, la entrada se repite en cada minuto del Modo DT y la pantalla parpadea
   if (!nueva) window.scrollTo(0, y); else window.scrollTo(0, 0);
   render._ultima = h;
 }
