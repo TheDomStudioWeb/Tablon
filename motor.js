@@ -112,7 +112,8 @@ M.Partido = class {
     return { at: base + f[0] + e[0] + p[0], me: base + f[1] + e[1] + p[1], de: base + f[2] + e[2] + p[2] };
   }
   reloj() { if (this.parte === 1) return this.min <= 45 ? `${this.min}'` : `45+${this.min-45}'`; const m = this.min; return m <= 90 ? `${m}'` : `90+${m-90}'`; }
-  log(tipo, txt, s) { this.ev.push({ m: this.reloj(), tipo, txt, s }); return this.ev[this.ev.length-1]; }
+  log(tipo, txt, s) { txt = txt.replace(/\b(de|a) el (?=\d)/g, (_, x) => x === 'a' ? 'al ' : 'del ');  // «gol del 9», «remate al 10»
+    this.ev.push({ m: this.reloj(), tipo, txt, s }); return this.ev[this.ev.length-1]; }
   cambio(s) {
     if (this.cambios[s] >= 5 || this.fin) return false;
     const enEntretiempo = this.parte === 2 && this.min === 45;
