@@ -11,6 +11,14 @@ App gratuita (con una parte paga, Tablón Pro) del fútbol argentino 2027: Liga 
 - **Modo DT:** elegís equipo y rival, formación, estilo y presión, y dirigís el partido minuto a minuto con hasta 5 cambios.
 - **Más (☰):** Clubes, Canchas, Campaña DT, cómo se juega cada torneo y Mi cuenta.
 
+## En la computadora (vista de PC, desde 1024 px de ancho)
+- El menú va al costado, siempre a la vista, con todas las secciones (no hace falta el ☰). El canto lleva los colores de tu club.
+- **Inicio** muestra tu club y la fecha a la izquierda, y la tabla a la derecha. **Fixture** muestra la fecha entera en tres columnas (dos en pantallas chicas).
+- **Tablas:** la de Primera va partida en dos (los que juegan los playoffs y los que quedan afuera). En la Nacional y el Federal A se ven todas las zonas juntas.
+- **Prode:** los partidos a la izquierda; tu puntaje y tus grupos, a la derecha. **Modo DT:** la formación que elegís se dibuja en la pizarra, y durante el partido el relato va al costado.
+- Las ventanas (elegir goles, grupos, cambios) se abren en el medio y se cierran con Escape o tocando afuera.
+- En el celular no cambia nada. En el código: `PC`, `dos()`, `caja()` y `lateral()` en `app.js`, y el bloque «Vista de PC» al final de los estilos de `index.html`.
+
 ## Estado (06/12/2026)
 - Funciona en «modo prueba»: sin nube, todo se guarda en el teléfono y todo está desbloqueado para jugar.
 - El panel de administración (cargar resultados, escudos, promedios) solo aparece en el teléfono de Daniel: se habilita abriendo una vez la app con `?admin=tablon` al final de la dirección.
@@ -74,6 +82,8 @@ El worker de datos en vivo carga solo los resultados, el minuto, los goles, las 
 - «¿De dónde salen los goleadores?» → De los goles con autor cargados en el minuto a minuto. Si cargás el gol sin nombre, no suma a goleadores.
 
 **Dirección de arte usada (06/12/2026):** «Pizarra con camiseta», mezcla de las direcciones B y C. Concepto: el pizarrón del DT (fondo verde pizarra, trazos y anotaciones en tiza) que se pone la camiseta de tu club. Estructura: en Inicio, arriba la «camiseta» de tu club (franja con sus colores, fecha en números grandes tipo dorsal, cuenta regresiva y accesos); sin club elegido, una media cancha dibujada en tiza invita a elegirlo. Debajo, dos atajos (Prode y Modo DT), la fecha, la tabla y enlaces en lista. Gesto: la app se tiñe con los colores del club elegido (la camiseta del Inicio y la muesca de la barra de abajo). Tipos: Anton (números y títulos), Archivo (texto), Kalam (anotaciones a mano). Acciones en tiza amarilla. Sin emojis: íconos de línea. Descartadas: negro + dorado con Cinzel (versión inicial) y «Tablero de cancha» (dirección A).
+
+**Vista de PC (26/12/2026):** mismo pizarrón. Estructura: menú lateral fijo y contenido en columnas. Gesto: la formación del Modo DT dibujada en la pizarra con los colores del club.
 
 
 ## Ver los pronósticos del grupo
