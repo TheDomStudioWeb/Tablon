@@ -14,7 +14,7 @@ service cloud.firestore {
 
     // Prode: cada uno escribe el suyo; los logueados pueden leerlo (para las tablas de los grupos)
     match /prode/{uid} {
-      allow read: if logueado();
+      allow get: if logueado();
       allow write: if logueado() && request.auth.uid == uid;
     }
 
@@ -25,8 +25,11 @@ service cloud.firestore {
           && request.resource.data.get('proHasta', null) == (resource == null ? null : resource.data.get('proHasta', null))
           && request.resource.data.get('plan', '') == (resource == null ? '' : resource.data.get('plan', ''));
       }
+      // Una clave activa Pro, pero no deja elegir el plan ni el vencimiento: eso lo pone el cobrador
       function canjeoClave() {
         return request.resource.data.get('clave', '') != ''
+          && request.resource.data.get('proHasta', null) == (resource == null ? null : resource.data.get('proHasta', null))
+          && request.resource.data.get('plan', '') == (resource == null ? '' : resource.data.get('plan', ''))
           && getAfter(/databases/$(database)/documents/claves/$(request.resource.data.clave)).data.uid == request.auth.uid;
       }
       allow read: if logueado() && request.auth.uid == uid;
@@ -57,7 +60,8 @@ service cloud.firestore {
 
     // Grupos de Prode entre amigos (el creador queda en el campo "owner")
     match /grupos/{id} {
-      allow read: if logueado();
+      allow get: if logueado();
+      allow list: if logueado() && request.auth.uid in resource.data.miembros;
       allow create: if logueado() && request.resource.data.owner == request.auth.uid
         && request.resource.data.miembros == [request.auth.uid];
       // El dueño edita todo; cualquier logueado puede sumarse a sí mismo (miembros + su nombre)
