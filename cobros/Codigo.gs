@@ -84,7 +84,13 @@ function crearCobro(p) {
 }
 
 /* ---------- Aplicar pagos y suscripciones ---------- */
-function aplicarPago(pago, preId) {
+// Dos avisos del mismo pago pueden llegar juntos: se atienden de a uno, para no sumar los días dos veces
+function conCandado(f) {
+  const c = LockService.getScriptLock(); c.waitLock(25000);
+  try { return f(); } finally { c.releaseLock(); }
+}
+function aplicarPago(pago, preId) { return conCandado(function () { return aplicarPagoSolo(pago, preId); }); }
+function aplicarPagoSolo(pago, preId) {
   if (!pago || pago.status !== 'approved') return false;
   const props = PropertiesService.getScriptProperties();
   if (props.getProperty('pg_' + pago.id)) return true;
@@ -101,7 +107,8 @@ function aplicarPago(pago, preId) {
   props.setProperty('pg_' + pago.id, '1');
   return true;
 }
-function aplicarSuscripcion(s) {
+function aplicarSuscripcion(s) { return conCandado(function () { return aplicarSuscripcionSolo(s); }); }
+function aplicarSuscripcionSolo(s) {
   if (!s || s.status !== 'authorized' || !s.next_payment_date) return false;
   const m = String(s.external_reference || '').match(REF); if (!m || m[2] !== 'mensual') return false;
   const uid = m[1]; PropertiesService.getScriptProperties().setProperty('pre_' + uid, s.id);
