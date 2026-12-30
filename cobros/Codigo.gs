@@ -126,8 +126,7 @@ function verificar(uid) {
   });
   const pre = PropertiesService.getScriptProperties().getProperty('pre_' + uid);
   if (pre) aplicarSuscripcion(mp('GET', '/preapproval/' + pre));
-  const u = leerUsuario(uid), activo = u.premium && (!u.proHasta || Date.parse(u.proHasta) > Date.now());
-  return { ok: true, activo: !!activo, plan: u.plan || null, hasta: u.proHasta || null, mensaje: activo ? '¡Tablón Pro activo!' : 'Todavía no figura el pago' };
+  return { ok: true };   // sin el plan ni el vencimiento: la app los lee del perfil propio, con la sesión iniciada
 }
 
 /* ---------- Revisión automática (activador cada hora) ---------- */
